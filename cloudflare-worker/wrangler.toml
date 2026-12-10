@@ -1,0 +1,6 @@
+name = "seatalk-bridge-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GAS_BRIDGE_URL = "https://script.google.com/macros/s/AKfycbxZb93NPL8KlzKYfMesRv_kG4Rhj6y7EH4OU60z0-B7hHPtx3ct8hONCtnh8k7ALSc/exec"

@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PHLAG8 Inbound Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --accent: #f97316;
+      --accent-dark: #c2410c;
+      --accent-soft: #fff7ed;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      overflow-x: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+    .nav-tab {
+      position: relative;
+      height: 100%;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+    .nav-tab.active {
+      color: var(--primary);
+    }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+    .main-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .module-view { display: none; }
+    .module-view.active { display: block; animation: fadeIn 0.14s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(2px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Skeleton loading pulse */
+    .skel-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: skelPulse 1.25s infinite;
+      border-radius: 6px;
+      height: 16px;
+      margin: 4px 0;
+    }
+    @keyframes skelPulse {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* MODULE 1 STYLES */
+    .inb-wrap .header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .inb-wrap .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .inb-wrap .header-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .inb-wrap .header-actions { display: flex; align-items: center; gap: 10px; }
+    .inb-wrap .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .inb-wrap .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+    .inb-wrap .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .inb-wrap .spinner {
+      width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
+      border-radius: 50%; animation: inb-spin 0.7s linear infinite; display: none;
+    }
+    .inb-wrap .loading .spinner { display: inline-block; }
+    @keyframes inb-spin { to { transform: rotate(360deg); } }
+    .inb-wrap .grid-2 { display: grid; grid-template-columns: 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (min-width: 1100px) { .inb-wrap .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .inb-wrap .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .inb-wrap .card-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .inb-wrap .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .inb-wrap .section-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 700; font-size: 15px;
+    }
+    .inb-wrap .banner-fresh { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .inb-wrap .banner-mt { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .inb-wrap .banner-count { font-size: 12px; font-weight: 600; opacity: 0.85; }
+    .inb-wrap .status-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    @media (max-width: 520px) { .inb-wrap .status-grid { grid-template-columns: repeat(2, 1fr); } }
+    .inb-wrap .status-box {
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fafbfd;
+    }
+    .inb-wrap .status-label { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inb-wrap .status-val { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .inb-wrap .table-wrap {
+      overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px;
+    }
+    .inb-wrap table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .inb-wrap thead th {
+      position: sticky; top: 0; background: #f8fafc; color: var(--muted); font-weight: 700;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em;
+      text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); z-index: 1;
+    }
+    .inb-wrap th.num, .inb-wrap td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .inb-wrap tbody td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    .inb-wrap tbody tr:hover { background: #f8fafc; }
+    .inb-wrap tfoot td {
+      position: sticky; bottom: 0; background: #f1f5f9; font-weight: 700;
+      padding: 9px 10px; border-top: 2px solid #cbd5e1;
+    }
+    .inb-wrap .prog-wrap { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+    .inb-wrap .prog-track { flex: 1; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .inb-wrap .prog-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+    .inb-wrap .prog-fill.done { background: var(--success); }
+    .inb-wrap .prog-text { font-size: 11.5px; font-weight: 600; min-width: 44px; text-align: right; }
+    .inb-wrap .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+      font-weight: 600; background: #e2e8f0; color: #334155;
+    }
+    .inb-wrap .pill-done { background: #dcfce7; color: #166534; }
+    .inb-wrap .pill-active { background: #dbeafe; color: #1e40af; }
+    .inb-wrap .pill-warn { background: #fef3c7; color: #92400e; }
+    .inb-wrap .prod-grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (min-width: 900px) { .inb-wrap .prod-grid { grid-template-columns: 1fr 1fr; } }
+    .inb-wrap .prod-table-wrap { max-height: 290px; }
+    .inb-wrap .badge-true {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+      font-size: 12px; background: #dcfce7; color: #15803d;
+    }
+    .inb-wrap .badge-false {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+      font-size: 12px; background: #fee2e2; color: #b91c1c;
+    }
+    .inb-wrap .total-cell-true { background: #dcfce7 !important; color: #14532d; }
+    .inb-wrap .total-cell-false { background: #fee2e2 !important; color: #7f1d1d; }
+    .inb-wrap .error-banner {
+      display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; white-space: pre-wrap;
+    }
+    .inb-wrap .empty-msg { text-align: center; color: var(--muted); padding: 24px; font-size: 13px; }
+
+    /* MODULE 2 STYLES */
+    .hc-wrap .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+    }
+    .hc-wrap .page-header h1 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 0; }
+    .hc-wrap .filter-bar {
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+      background: #ffffff; padding: 14px 16px; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 18px;
+    }
+    .hc-wrap .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .hc-wrap .filter-group label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      color: #64748b; letter-spacing: 0.4px;
+    }
+    .hc-wrap .filter-bar select, .hc-wrap .filter-bar input[type="date"] {
+      padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; color: #1e293b; background: #f8fafc; min-width: 155px;
+    }
+    .hc-wrap .btn-reset {
+      align-self: flex-end; padding: 8px 14px; background: #e2e8f0;
+      color: #334155; border: none; border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer;
+    }
+    .hc-wrap .btn-reset:hover { background: #cbd5e1; }
+    .hc-wrap .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .hc-wrap .summary-card {
+      background: #ffffff; padding: 16px 18px; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #3b82f6;
+    }
+    .hc-wrap .summary-card.out-card { border-left-color: #10b981; }
+    .hc-wrap .summary-card.diff-card { border-left-color: #f59e0b; }
+    .hc-wrap .summary-card .label { font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 6px; }
+    .hc-wrap .summary-card .value { font-size: 26px; font-weight: 700; color: #0f172a; }
+    .hc-wrap .chart-card {
+      background: #ffffff; padding: 18px; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px;
+    }
+    .hc-wrap .chart-card h2 { font-size: 15px; margin: 0 0 12px 0; color: #1e293b; }
+    .hc-wrap .chart-container { position: relative; height: 280px; width: 100%; }
+    .hc-wrap .table-card {
+      background: #ffffff; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden;
+    }
+    .hc-wrap .table-wrapper { overflow-x: auto; }
+    .hc-wrap table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .hc-wrap thead { background: #f8fafc; border-bottom: 2px solid #e2e8f0; }
+    .hc-wrap th {
+      text-align: left; padding: 12px 14px; font-weight: 700;
+      color: #475569; font-size: 12px; text-transform: uppercase;
+    }
+    .hc-wrap td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .hc-wrap tbody tr:hover { background: #f8fafc; }
+    .hc-wrap .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .hc-wrap th.num { text-align: right; }
+    .hc-wrap .clickable-count {
+      color: #2563eb; text-decoration: underline; cursor: pointer;
+      font-weight: 700; background: none; border: none; font-size: 13.5px; padding: 0;
+    }
+    .hc-wrap .clickable-count:hover { color: #1d4ed8; }
+    .hc-wrap .clickable-count.out-link { color: #059669; }
+    .hc-wrap .clickable-count.out-link:hover { color: #047857; }
+    .hc-wrap .total-row { background: #f1f5f9 !important; font-weight: 700; }
+    .hc-wrap .total-row td { border-top: 2px solid #cbd5e1; color: #0f172a; }
+    .hc-wrap .status-msg { padding: 36px; text-align: center; color: #64748b; font-size: 14px; }
+    .hc-wrap .error-msg { padding: 24px; text-align: center; color: #dc2626; background: #fef2f2; border-radius: 8px; margin: 16px; }
+    .hc-modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      z-index: 1000; justify-content: center; align-items: center; padding: 16px;
+    }
+    .hc-modal-backdrop.open { display: flex; }
+    .hc-modal {
+      background: #ffffff; border-radius: 12px; width: 100%; max-width: 460px;
+      max-height: 80vh; display: flex; flex-direction: column;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); overflow: hidden;
+    }
+    .hc-modal-header {
+      padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .hc-modal-header h3 { margin: 0; font-size: 15px; color: #0f172a; }
+    .hc-modal-close {
+      background: none; border: none; font-size: 20px; line-height: 1;
+      color: #64748b; cursor: pointer; padding: 2px 6px;
+    }
+    .hc-modal-close:hover { color: #0f172a; }
+    .hc-modal-body { padding: 14px 18px; overflow-y: auto; }
+    .hc-staff-list { list-style: none; margin: 0; padding: 0; }
+    .hc-staff-list li {
+      padding: 7px 10px; border-bottom: 1px solid #f1f5f9;
+      font-size: 13.5px; color: #1e293b; display: flex; align-items: center; gap: 8px;
+    }
+    .hc-staff-list li:last-child { border-bottom: none; }
+    .hc-staff-index { color: #94a3b8; font-size: 12px; min-width: 22px; }
+
+    /* MODULE 3 STYLES */
+    .mti-wrap .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--surface); padding: 16px 20px; border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 16px; border: 1px solid var(--line);
+    }
+    .mti-wrap .header-left h1 { font-size: 19px; font-weight: 700; color: var(--text); }
+    .mti-wrap .header-left p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .mti-wrap .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mti-wrap .last-updated { font-size: 12px; color: var(--muted); }
+    .mti-wrap .btn-refresh {
+      background: var(--accent); color: #fff; border: none; padding: 8px 14px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s;
+    }
+    .mti-wrap .btn-refresh:hover { background: var(--accent-dark); }
+    .mti-wrap .btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; }
+    .mti-wrap .btn-clear {
+      background: #e2e8f0; color: #334155; border: none; padding: 8px 12px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .mti-wrap .btn-clear:hover { background: #cbd5e1; }
+    .mti-wrap .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .mti-wrap .kpi-card {
+      background: var(--surface); padding: 14px 16px; border-radius: 10px;
+      box-shadow: var(--shadow); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    }
+    .mti-wrap .kpi-card.blue { border-left-color: #2563eb; }
+    .mti-wrap .kpi-card.green { border-left-color: #16a34a; }
+    .mti-wrap .kpi-card.purple { border-left-color: #7c3aed; }
+    .mti-wrap .kpi-card.teal { border-left-color: #0d9488; }
+    .mti-wrap .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 600; }
+    .mti-wrap .kpi-value { font-size: 21px; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .mti-wrap .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .mti-wrap .filters-panel {
+      background: var(--surface); padding: 14px 18px; border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line); margin-bottom: 16px;
+    }
+    .mti-wrap .filters-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; align-items: end;
+    }
+    .mti-wrap .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .mti-wrap .filter-group label { font-size: 11px; font-weight: 600; color: #475569; text-transform: uppercase; }
+    .mti-wrap .filter-group input, .mti-wrap .filter-group select {
+      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px;
+      font-size: 12.5px; background: #fff; color: var(--text); width: 100%;
+    }
+    .mti-wrap .filter-group input:focus, .mti-wrap .filter-group select:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
+    }
+    .mti-wrap .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px; margin-bottom: 16px;
+    }
+    .mti-wrap .chart-card {
+      background: var(--surface); padding: 16px 18px; border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line);
+    }
+    .mti-wrap .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #1e293b; }
+    .mti-wrap .chart-box { position: relative; height: 250px; width: 100%; }
+    .mti-wrap .table-card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden;
+    }
+    .mti-wrap .table-toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      padding: 12px 18px; border-bottom: 1px solid var(--line); gap: 10px;
+    }
+    .mti-wrap .table-toolbar-left { font-size: 13px; font-weight: 600; color: #334155; }
+    .mti-wrap .table-toolbar-right { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+    .mti-wrap .table-scroll { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    .mti-wrap table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .mti-wrap thead th {
+      background: #f8fafc; color: #334155; font-weight: 600; text-align: left;
+      padding: 10px 12px; border-bottom: 2px solid var(--line); position: sticky;
+      top: 0; z-index: 10; white-space: nowrap;
+    }
+    .mti-wrap tbody td {
+      padding: 8px 12px; border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap; color: #1e293b;
+    }
+    .mti-wrap tbody tr:hover { background: #fff7ed; }
+    .mti-wrap .num-col { text-align: right !important; font-variant-numeric: tabular-nums; }
+    .mti-wrap .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: #e2e8f0; color: #334155;
+    }
+    .mti-wrap .badge-local { background: #dcfce7; color: #166534; }
+    .mti-wrap .badge-cb { background: #dbeafe; color: #1e40af; }
+    .mti-wrap .editable-cell {
+      cursor: pointer; position: relative; border-radius: 4px; transition: background 0.12s;
+    }
+    .mti-wrap .editable-cell:hover { background: #ffedd5; outline: 1px dashed var(--accent); }
+    .mti-wrap .edit-icon { font-size: 10px; color: var(--muted); margin-left: 4px; opacity: 0.7; }
+    .mti-wrap .inline-edit-input {
+      padding: 4px 6px; font-size: 12px; border: 2px solid var(--accent);
+      border-radius: 4px; width: 125px; background: #fff; color: var(--text);
+    }
+    .mti-wrap .save-indicator { font-size: 11px; font-weight: 600; margin-left: 4px; color: var(--success); }
+    .mti-wrap .pagination {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 18px; border-top: 1px solid var(--line); background: #f8fafc;
+      font-size: 12.5px; flex-wrap: wrap; gap: 8px;
+    }
+    .mti-wrap .page-btns { display: flex; gap: 6px; }
+    .mti-wrap .page-btn {
+      padding: 5px 10px; border: 1px solid #cbd5e1; background: #fff;
+      border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500;
+    }
+    .mti-wrap .page-btn:hover:not(:disabled) { background: #ffedd5; border-color: var(--accent); }
+    .mti-wrap .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .mti-wrap .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mti-wrap .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1e293b;
+      color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 9999; opacity: 0;
+      transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
+    }
+    .mti-wrap .toast.show { opacity: 1; transform: translateY(0); }
+    .mti-wrap .toast.error { background: #dc2626; }
+    .mti-wrap .loading-overlay { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+    /* MODULE 4 STYLES */
+    .po-wrap .page-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .po-wrap .page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+    .po-wrap .page-subtitle { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .po-wrap .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .po-wrap .status-pill {
+      font-size: 12px; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px;
+    }
+    .po-wrap .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      font-size: 13px; font-weight: 600; color: #ffffff; background: var(--primary);
+      border: none; border-radius: var(--radius-sm); cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .po-wrap .btn:hover:not(:disabled) { background: #1d4ed8; }
+    .po-wrap .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .po-wrap .btn-secondary {
+      color: var(--text); background: var(--surface); border: 1px solid var(--line);
+    }
+    .po-wrap .btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
+    .po-wrap .filters-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; align-items: end;
+    }
+    .po-wrap .filter-group { display: flex; flex-direction: column; gap: 6px; }
+    .po-wrap .filter-label {
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .po-wrap .filter-select, .po-wrap .filter-input {
+      width: 100%; height: 36px; padding: 0 10px; font-size: 13.5px; color: var(--text);
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+      outline: none; transition: border-color 0.15s ease;
+    }
+    .po-wrap .filter-select:focus, .po-wrap .filter-input:focus { border-color: var(--primary); }
+    .po-wrap .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) { .po-wrap .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .po-wrap .kpi-grid { grid-template-columns: 1fr; } }
+    .po-wrap .kpi-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .po-wrap .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .po-wrap .kpi-value {
+      font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .po-wrap .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .po-wrap .main-grid {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+    @media (max-width: 1100px) { .po-wrap .main-grid { grid-template-columns: 1fr; } }
+    .po-wrap .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .po-wrap .panel-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .po-wrap .panel-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .po-wrap .panel-meta { font-size: 12px; color: var(--muted); }
+    .po-wrap .table-wrap { width: 100%; overflow-x: auto; max-height: 540px; overflow-y: auto; }
+    .po-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .po-wrap thead th {
+      position: sticky; top: 0; background: #f8fafc; color: var(--muted);
+      font-weight: 600; font-size: 11.5px; text-transform: uppercase;
+      letter-spacing: 0.03em; text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1;
+    }
+    .po-wrap thead th.num, .po-wrap tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .po-wrap tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    .po-wrap tbody tr:hover { background: #f8fafc; }
+    .po-wrap tbody tr.selected-row { background: #eff6ff; }
+    .po-wrap .date-link {
+      color: var(--primary); font-weight: 600; background: none; border: none;
+      padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .po-wrap .date-link:hover { color: #1d4ed8; }
+    .po-wrap .badge {
+      display: inline-block; padding: 2px 7px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; background: #e2e8f0; color: #334155;
+    }
+    .po-wrap .badge-po { background: #dbeafe; color: #1e40af; }
+    .po-wrap .badge-mi { background: #fef3c7; color: #92400e; }
+    .po-wrap .chart-body { padding: 16px; }
+    .po-wrap .chart-container { position: relative; height: 270px; width: 100%; }
+    .po-wrap .detail-box { border-top: 1px solid var(--line); padding: 14px 16px; background: #fafbfd; }
+    .po-wrap .detail-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .po-wrap .detail-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .po-wrap .clear-btn {
+      font-size: 12px; font-weight: 600; color: var(--primary); background: none;
+      border: none; cursor: pointer; padding: 2px 6px;
+    }
+    .po-wrap .clear-btn:hover { text-decoration: underline; }
+    .po-wrap .detail-table-wrap { max-height: 240px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+    .po-wrap .detail-table th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
+    .po-wrap .empty-state { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .po-wrap .error-banner {
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px;
+      font-size: 13px; display: none;
+    }
+    .po-wrap .spinner {
+      width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #ffffff; border-radius: 50%; animation: po-spin 0.7s linear infinite;
+      display: none;
+    }
+    .po-wrap .btn-secondary .spinner { border: 2px solid rgba(15,23,42,0.2); border-top-color: var(--text); }
+    .po-wrap .loading .spinner { display: inline-block; }
+    @keyframes po-spin { to { transform: rotate(360deg); } }
+
+    /* MODULE 5 STYLES */
+    .pm-wrap .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px; background: var(--surface); padding: 16px 20px;
+      border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
+    }
+    .pm-wrap .header-title h1 { font-size: 19px; font-weight: 700; color: var(--text); }
+    .pm-wrap .header-title p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .pm-wrap .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pm-wrap .last-updated { font-size: 12px; color: var(--muted); }
+    .pm-wrap .btn-refresh {
+      background: var(--primary); color: #fff; border: none; padding: 8px 14px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s;
+    }
+    .pm-wrap .btn-refresh:hover { background: #1d4ed8; }
+    .pm-wrap .btn-refresh:disabled { background: #93c5fd; cursor: not-allowed; }
+    .pm-wrap .filters-card {
+      background: var(--surface); padding: 14px 18px; border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line); margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+    }
+    .pm-wrap .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 170px; flex: 1; }
+    .pm-wrap .filter-group label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      color: var(--muted); letter-spacing: 0.04em;
+    }
+    .pm-wrap .filter-group select, .pm-wrap .filter-group input {
+      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 13px; color: var(--text); background: #fff; outline: none;
+    }
+    .pm-wrap .filter-group select:focus, .pm-wrap .filter-group input:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    .pm-wrap .btn-reset {
+      padding: 8px 14px; background: #f1f5f9; color: #334155;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;
+      font-weight: 600; cursor: pointer; height: 35px;
+    }
+    .pm-wrap .btn-reset:hover { background: #e2e8f0; }
+    .pm-wrap .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .pm-wrap .kpi-card {
+      background: var(--surface); padding: 16px 18px; border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line); border-left: 4px solid var(--primary);
+    }
+    .pm-wrap .kpi-card.green { border-left-color: var(--success); }
+    .pm-wrap .kpi-card.amber { border-left-color: var(--warning); }
+    .pm-wrap .kpi-card.purple { border-left-color: #7c3aed; }
+    .pm-wrap .kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .pm-wrap .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .pm-wrap .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .pm-wrap .content-grid {
+      display: grid; grid-template-columns: 1fr 1.35fr; gap: 18px; align-items: start;
+    }
+    @media (max-width: 1024px) { .pm-wrap .content-grid { grid-template-columns: 1fr; } }
+    .pm-wrap .card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden;
+    }
+    .pm-wrap .card-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .pm-wrap .card-header h2 { font-size: 15px; font-weight: 700; color: var(--text); }
+    .pm-wrap .card-header span { font-size: 12px; color: var(--muted); }
+    .pm-wrap .chart-container { padding: 16px; position: relative; height: 320px; }
+    .pm-wrap .table-responsive { width: 100%; overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    .pm-wrap table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .pm-wrap thead th {
+      background: #f8fafc; color: #475569; font-weight: 700; text-align: left;
+      padding: 10px 12px; border-bottom: 1px solid var(--line); position: sticky;
+      top: 0; z-index: 1; white-space: nowrap;
+    }
+    .pm-wrap tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; white-space: nowrap; }
+    .pm-wrap tbody tr:hover { background: #f8fafc; }
+    .pm-wrap .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pm-wrap .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; line-height: 1.4;
+    }
+    .pm-wrap .badge-pulled { background: #dcfce7; color: #166534; }
+    .pm-wrap .badge-pending { background: #fef3c7; color: #92400e; }
+    .pm-wrap .badge-other { background: #e2e8f0; color: #334155; }
+    .pm-wrap .loading-box, .pm-wrap .error-box, .pm-wrap .empty-box {
+      padding: 36px 20px; text-align: center; font-size: 13.5px; color: var(--muted);
+    }
+    .pm-wrap .error-box { color: #b91c1c; background: #fef2f2; }
+
+    /* MODULE 6 STYLES */
+    .ord-wrap .ymd-filter-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 16px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .ord-wrap .ymd-filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .ord-wrap .ymd-filter-group label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted);
+    }
+    .ord-wrap .ymd-filter-group select {
+      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 13px; background: #fff; color: var(--text);
+    }
+    .ord-wrap .ymd-btn-reset {
+      padding: 7px 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #f1f5f9; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .ord-wrap .ymd-btn-reset:hover { background: #e2e8f0; }
+    .ord-wrap .sharing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .ord-wrap .share-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow); border-left: 4px solid var(--primary);
+    }
+    .ord-wrap .share-card.fresh { border-left-color: #16a34a; }
+    .ord-wrap .share-card.mt { border-left-color: #d97706; }
+    .ord-wrap .share-label {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      color: var(--muted); letter-spacing: 0.04em;
+    }
+    .ord-wrap .share-pct {
+      font-size: 26px; font-weight: 700; color: var(--text); margin-top: 4px;
+    }
+    .ord-wrap .share-sub {
+      font-size: 12px; color: var(--muted); margin-top: 4px;
+    }
+    .ord-wrap .share-bar {
+      height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 10px;
+    }
+    .ord-wrap .share-bar-fill.fresh { height: 100%; background: #16a34a; }
+    .ord-wrap .share-bar-fill.mt { height: 100%; background: #d97706; }
+    .ord-wrap .raw-section { margin-bottom: 18px; }
+    .ord-wrap .raw-table-wrap { max-height: 360px; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🏭</div>
+        <span>PHLAG8 Inbound Dashboard</span>
+      </div>
+      <div class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="inbound" role="tab" aria-selected="true" onmouseenter="prefetchModule('inbound')">📦 Inbound Operations</button>
+        <button class="nav-tab" data-tab="headcount" role="tab" aria-selected="false" onmouseenter="prefetchModule('headcount')">👷 Staff Headcount</button>
+        <button class="nav-tab" data-tab="mti" role="tab" aria-selected="false" onmouseenter="prefetchModule('mti')">🚚 MT Forecast</button>
+        <button class="nav-tab" data-tab="po" role="tab" aria-selected="false" onmouseenter="prefetchModule('po')">📈 PO Forecast</button>
+        <button class="nav-tab" data-tab="pallets" role="tab" aria-selected="false" onmouseenter="prefetchModule('pallets')">🪵 Pallet Monitoring</button>
+        <button class="nav-tab" data-tab="orders" role="tab" aria-selected="false" onmouseenter="prefetchModule('orders')">📊 Total Orders</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <!-- MODULE 1: INBOUND OPERATIONS -->
+    <section id="view-inbound" class="module-view active">
+      <div class="inb-wrap">
+        <div class="header">
+          <div>
+            <h1>Warehouse Inbound Operations Dashboard</h1>
+            <div class="header-sub" id="inb-lastRefreshed">Loading data...</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="inb-refreshBtn" onclick="inb_loadData(true)">
+              <span class="spinner"></span>
+              <span>Refresh Data</span>
+            </button>
+          </div>
+        </div>
+        <div class="error-banner" id="inb-errorBanner"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-banner banner-fresh">
+              <span>Fresh Items</span>
+              <span class="banner-count" id="inb-freshAsnCount">0 ASNs</span>
+            </div>
+            <div class="status-grid" id="inb-freshStatuses"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASN ID</th>
+                    <th>Actual Arrival Time</th>
+                    <th class="num">Expected Quantity</th>
+                    <th class="num">Received Quantity</th>
+                    <th class="num">Putaway Quantity</th>
+                    <th>ASN Status</th>
+                    <th>Completion %</th>
+                  </tr>
+                </thead>
+                <tbody id="inb-freshAsnBody">
+                  <tr><td colspan="7"><div class="skel-box"></div><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="inb-freshAsnFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-banner banner-mt">
+              <span>MT Items</span>
+              <span class="banner-count" id="inb-mtAsnCount">0 ASNs</span>
+            </div>
+            <div class="status-grid" id="inb-mtStatuses"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASN ID</th>
+                    <th>Actual Arrival Time</th>
+                    <th class="num">Expected Quantity</th>
+                    <th class="num">Received Quantity</th>
+                    <th class="num">Putaway Quantity</th>
+                    <th>ASN Status</th>
+                    <th>Completion %</th>
+                  </tr>
+                </thead>
+                <tbody id="inb-mtAsnBody">
+                  <tr><td colspan="7"><div class="skel-box"></div><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="inb-mtAsnFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="prod-grid">
+          <div class="card">
+            <div class="card-title">Productivity · Fresh Items</div>
+            <div class="card-sub">Ranked highest to lowest by total Received Quantity</div>
+            <div class="table-wrap prod-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Operator</th>
+                    <th class="num">Prod</th>
+                  </tr>
+                </thead>
+                <tbody id="inb-freshProdBody">
+                  <tr><td colspan="3"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="inb-freshProdFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Productivity · MT Items</div>
+            <div class="card-sub">Ranked highest to lowest by total Quantity</div>
+            <div class="table-wrap prod-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Operator</th>
+                    <th class="num">Prod</th>
+                  </tr>
+                </thead>
+                <tbody id="inb-mtProdBody">
+                  <tr><td colspan="3"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="inb-mtProdFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Standard Putaway · Remarks Summary</div>
+          <div class="card-sub">Standard putaway only (Move Transfer Inbound &amp; PO Inbound) · Sorted by TRUE Remarks count, highest to lowest</div>
+          <div class="table-wrap prod-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Operator</th>
+                  <th class="num">TRUE</th>
+                  <th class="num">FALSE</th>
+                </tr>
+              </thead>
+              <tbody id="inb-putawayBody">
+                <tr><td colspan="3"><div class="skel-box"></div></td></tr>
+              </tbody>
+              <tfoot id="inb-putawayFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: STAFF HEADCOUNT -->
+    <section id="view-headcount" class="module-view">
+      <div class="hc-wrap">
+        <div class="page-header">
+          <h1>Staff Headcount &amp; Attendance Dashboard</h1>
+          <button class="btn-reset" onclick="hc_loadData(true)">↻ Refresh Data</button>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="hc-monthFilter">Month</label>
+            <select id="hc-monthFilter" onchange="hc_onMonthChange()">
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="hc-dateFilter">Date Scanned</label>
+            <input type="date" id="hc-dateFilter" onchange="hc_applyFilters()" />
+          </div>
+          <div class="filter-group">
+            <label for="hc-teamFilter">Reporting Team</label>
+            <select id="hc-teamFilter" onchange="hc_applyFilters()">
+              <option value="ALL">All Reporting Teams</option>
+              <option value="Inbound">Inbound</option>
+              <option value="Return Inbound">Return Inbound</option>
+              <option value="Inventory">Inventory</option>
+              <option value="Move Transfer">Move Transfer</option>
+              <option value="Outbound">Outbound</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+          <button class="btn-reset" onclick="hc_resetFilters()">Reset Filters</button>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="label">Total Unique SCAN_IN</div>
+            <div class="value" id="hc-totalIn">0</div>
+          </div>
+          <div class="summary-card out-card">
+            <div class="label">Total Unique SCAN_OUT</div>
+            <div class="value" id="hc-totalOut">0</div>
+          </div>
+          <div class="summary-card diff-card">
+            <div class="label">Net Difference (In - Out)</div>
+            <div class="value" id="hc-totalDiff">0</div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h2>Unique SCAN_IN vs SCAN_OUT by Reporting Team</h2>
+          <div class="chart-container">
+            <canvas id="hc-attendanceChart"></canvas>
+          </div>
+        </div>
+        <div class="table-card">
+          <div id="hc-tableContainer">
+            <div class="status-msg">Loading attendance data...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: MT FORECAST -->
+    <section id="view-mti" class="module-view">
+      <div class="mti-wrap">
+        <div class="header">
+          <div class="header-left">
+            <h1>MT Forecast &amp; Tracking Dashboard</h1>
+            <p>Move Transfer Inbound Schedule · Click <strong>Booking Date</strong>, <strong>Expected QTY</strong>, <strong>Actual Arrived Date</strong>, or <strong>QTY Received</strong> to edit directly in Google Sheets</p>
+          </div>
+          <div class="header-right">
+            <span class="last-updated" id="mti-lastUpdated">Loading...</span>
+            <button class="btn-clear" onclick="mti_clearFilters()">Clear Filters</button>
+            <button class="btn-refresh" id="mti-refreshBtn" onclick="mti_loadData(true)">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-label">Unique MT SKU ID</div>
+            <div class="kpi-value" id="mti-kpiSkus">-</div>
+            <div class="kpi-sub" id="mti-kpiRows">- total rows</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Total Expected QTY</div>
+            <div class="kpi-value" id="mti-kpiQty">-</div>
+            <div class="kpi-sub">Planned units</div>
+          </div>
+          <div class="kpi-card teal">
+            <div class="kpi-label">Total QTY Received</div>
+            <div class="kpi-value" id="mti-kpiReceived">-</div>
+            <div class="kpi-sub">Actual received units</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-label">QTY Received / Expected QTY %</div>
+            <div class="kpi-value" id="mti-kpiExpRecPct">-</div>
+            <div class="kpi-sub">Received vs. Expected ratio</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Est. CBM</div>
+            <div class="kpi-value" id="mti-kpiCbm">-</div>
+            <div class="kpi-sub">Cubic meters estimate</div>
+          </div>
+        </div>
+        <div class="filters-panel">
+          <div class="filters-grid">
+            <div class="filter-group">
+              <label for="mti-fBookingDate">Booking Date</label>
+              <input type="text" id="mti-fBookingDate" placeholder="e.g. 2026-04-15" oninput="mti_debouncedFilter()" />
+            </div>
+            <div class="filter-group">
+              <label for="mti-fArrivedDate">Actual Arrived Date</label>
+              <input type="text" id="mti-fArrivedDate" placeholder="e.g. 2026-04-16" oninput="mti_debouncedFilter()" />
+            </div>
+            <div class="filter-group">
+              <label for="mti-fSku">MT SKU ID / Name</label>
+              <input type="text" id="mti-fSku" placeholder="Search SKU ID or name..." oninput="mti_debouncedFilter()" />
+            </div>
+            <div class="filter-group">
+              <label for="mti-fShop">Shop Name</label>
+              <select id="mti-fShop" onchange="mti_applyFilters()"><option value="">All Shops</option></select>
+            </div>
+            <div class="filter-group">
+              <label for="mti-fSupplier">Supplier Name</label>
+              <select id="mti-fSupplier" onchange="mti_applyFilters()"><option value="">All Suppliers</option></select>
+            </div>
+            <div class="filter-group">
+              <label for="mti-fWhs">WHS ID</label>
+              <select id="mti-fWhs" onchange="mti_applyFilters()"><option value="">All WHS</option></select>
+            </div>
+            <div class="filter-group">
+              <label for="mti-fLocalCb">Local / CB</label>
+              <select id="mti-fLocalCb" onchange="mti_applyFilters()"><option value="">All</option></select>
+            </div>
+            <div class="filter-group">
+              <label for="mti-fType">Type</label>
+              <select id="mti-fType" onchange="mti_applyFilters()"><option value="">All Types</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Expected QTY vs. QTY Received by Booking Date</h3>
+            <div class="chart-box"><canvas id="mti-chartByDate"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Top 10 Suppliers by Expected QTY</h3>
+            <div class="chart-box"><canvas id="mti-chartBySupplier"></canvas></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="table-toolbar-left" id="mti-tableSummary">Showing 0 records</div>
+            <div class="table-toolbar-right">
+              <label for="mti-pageSize">Rows per page:</label>
+              <select id="mti-pageSize" onchange="mti_changePageSize()">
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+              </select>
+            </div>
+          </div>
+          <div id="mti-tableContainer">
+            <div class="loading-overlay">Loading MTI forecast data from Google Sheets...</div>
+          </div>
+          <div class="pagination" id="mti-paginationBar" style="display:none;">
+            <div id="mti-pageInfo">Page 1 of 1</div>
+            <div class="page-btns" id="mti-pageButtons"></div>
+          </div>
+        </div>
+        <div class="toast" id="mti-toast"></div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: PO FORECAST -->
+    <section id="view-po" class="module-view">
+      <div class="po-wrap">
+        <header class="page-header">
+          <div>
+            <h1 class="page-title">Warehouse Monthly PO Forecast Dashboard</h1>
+            <p class="page-subtitle">Daily expected quantity &amp; CBM breakdown by warehouse, month, and inbound type</p>
+          </div>
+          <div class="header-actions">
+            <span class="status-pill" id="po-lastUpdated">Not loaded yet</span>
+            <button class="btn btn-secondary" id="po-refreshBtn" onclick="po_loadData(true)">
+              <span class="spinner"></span>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </header>
+        <div class="error-banner" id="po-errorBanner"></div>
+        <section class="filters-card" aria-label="Forecast Filters">
+          <div class="filter-group">
+            <label class="filter-label" for="po-warehouseFilter">Warehouse (whs_id)</label>
+            <select class="filter-select" id="po-warehouseFilter" onchange="po_applyFilters()">
+              <option value="ALL">All Warehouses</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="po-monthFilter">Month</label>
+            <select class="filter-select" id="po-monthFilter" onchange="po_applyFilters()">
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="po-typeFilter">Inbound Type</label>
+            <select class="filter-select" id="po-typeFilter" onchange="po_applyFilters()">
+              <option value="ALL">All Types</option>
+              <option value="PO">PO</option>
+              <option value="MI">MI</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="po-searchFilter">Search ASN / Order</label>
+            <input class="filter-input" type="text" id="po-searchFilter" placeholder="e.g. ASN123 or PO456..." oninput="po_debouncedFilter()" />
+          </div>
+        </section>
+        <section class="kpi-grid" aria-label="Key Metrics">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Expected QTY</div>
+            <div class="kpi-value" id="po-kpiQty">0</div>
+            <div class="kpi-sub" id="po-kpiQtySub">Filtered forecast volume</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Expected CBM</div>
+            <div class="kpi-value" id="po-kpiCbm">0.00</div>
+            <div class="kpi-sub" id="po-kpiCbmSub">Filtered cubic meters</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total ASN Records</div>
+            <div class="kpi-value" id="po-kpiAsn">0</div>
+            <div class="kpi-sub">Unique inbound ASNs</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Unique Orders</div>
+            <div class="kpi-value" id="po-kpiOrders">0</div>
+            <div class="kpi-sub">Purchase / MI orders</div>
+          </div>
+        </section>
+        <section class="main-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Daily Forecast Summary</div>
+              <div class="panel-meta" id="po-dailyCount">0 days</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Expected Delivery Date</th>
+                    <th class="num">PO Qty</th>
+                    <th class="num">MI Qty</th>
+                    <th class="num">Total Qty</th>
+                    <th class="num">PO CBM</th>
+                    <th class="num">MI CBM</th>
+                    <th class="num">Total CBM</th>
+                  </tr>
+                </thead>
+                <tbody id="po-dailyTableBody">
+                  <tr><td colspan="7" class="empty-state">Loading forecast data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Expected QTY by Date</div>
+              <div class="panel-meta">PO vs. MI</div>
+            </div>
+            <div class="chart-body">
+              <div class="chart-container">
+                <canvas id="po-dailyChart"></canvas>
+              </div>
+            </div>
+            <div class="detail-box" id="po-detailBox" style="display: none;">
+              <div class="detail-header">
+                <div class="detail-title" id="po-detailTitle">Line Items</div>
+                <button class="clear-btn" onclick="po_clearSelectedDate()">Clear Selection</button>
+              </div>
+              <div class="detail-table-wrap">
+                <table class="detail-table">
+                  <thead>
+                    <tr>
+                      <th>Warehouse</th>
+                      <th>ASN</th>
+                      <th>Order No</th>
+                      <th>Type</th>
+                      <th>SKU Size</th>
+                      <th class="num">Qty</th>
+                      <th class="num">CBM</th>
+                    </tr>
+                  </thead>
+                  <tbody id="po-detailTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- MODULE 5: PALLET MONITORING -->
+    <section id="view-pallets" class="module-view">
+      <div class="pm-wrap">
+        <div class="header">
+          <div class="header-title">
+            <h1>Pallet Monitoring Dashboard (Inbound)</h1>
+            <p>Live inbound pallet tracking by Origin WH, Month, Status, and Remarks</p>
+          </div>
+          <div class="header-actions">
+            <span class="last-updated" id="pm-lastUpdated">Loading...</span>
+            <button class="btn-refresh" id="pm-refreshBtn" onclick="pm_loadData(true)">
+              <span>↻</span>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+        <div class="filters-card">
+          <div class="filter-group">
+            <label for="pm-filterWh">Origin WH</label>
+            <select id="pm-filterWh" onchange="pm_applyFilters()">
+              <option value="ALL">All Origin WH</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="pm-filterMonth">Month (Date of Arrival)</label>
+            <select id="pm-filterMonth" onchange="pm_applyFilters()">
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="pm-filterStatus">Status</label>
+            <select id="pm-filterStatus" onchange="pm_applyFilters()">
+              <option value="ALL">All Statuses</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="pm-filterRemarks">Pallet Remarks</label>
+            <select id="pm-filterRemarks" onchange="pm_applyFilters()">
+              <option value="ALL">All Remarks</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="pm-searchInput">Search (Ref #, ASN, Shipping ID, Plate)</label>
+            <input type="text" id="pm-searchInput" placeholder="Type to search..." oninput="pm_debouncedFilter()" />
+          </div>
+          <button class="btn-reset" onclick="pm_resetFilters()">Reset</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Pallets Received</div>
+            <div class="kpi-value" id="pm-kpiTotal">0</div>
+            <div class="kpi-sub" id="pm-kpiTotalSub">0 records</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Pulled Out Pallets</div>
+            <div class="kpi-value" id="pm-kpiPulledOut">0</div>
+            <div class="kpi-sub">Remark: Pulled Out</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Remaining Unclaimed</div>
+            <div class="kpi-value" id="pm-kpiPending">0</div>
+            <div class="kpi-sub">Remark: Pending</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-label">Pull-Out Completion</div>
+            <div class="kpi-value" id="pm-kpiCompletion">0.0%</div>
+            <div class="kpi-sub">Pulled Out / Total Pallets</div>
+          </div>
+        </div>
+        <div class="content-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Pallets by Origin WH</h2>
+              <span>Pulled Out vs. Unclaimed</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="pm-whChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Inbound Pallet Records</h2>
+              <span id="pm-tableCount">0 rows</span>
+            </div>
+            <div id="pm-tableContainer">
+              <div class="loading-box">Loading pallet monitoring data...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 6: TOTAL ORDERS -->
+    <section id="view-orders" class="module-view">
+      <div class="inb-wrap ord-wrap">
+        <div class="header">
+          <div>
+            <h1>Total Orders Dashboard</h1>
+            <div class="header-sub" id="ord-lastRefreshed">Default view: Total of all records · Loading data...</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="ord-refreshBtn" onclick="ord_loadData(true)">
+              <span class="spinner"></span>
+              <span>Refresh Data</span>
+            </button>
+          </div>
+        </div>
+        <div class="ymd-filter-bar" aria-label="Total Orders Date Filters">
+          <div class="ymd-filter-group">
+            <label for="ord-yearFilter">Year</label>
+            <select id="ord-yearFilter" onchange="ord_onYmdChange('year')">
+              <option value="ALL">All Years</option>
+            </select>
+          </div>
+          <div class="ymd-filter-group">
+            <label for="ord-monthFilter">Month</label>
+            <select id="ord-monthFilter" onchange="ord_onYmdChange('month')">
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+          <div class="ymd-filter-group">
+            <label for="ord-dateFilter">Date</label>
+            <select id="ord-dateFilter" onchange="ord_onYmdChange('date')">
+              <option value="ALL">All Dates</option>
+            </select>
+          </div>
+          <button class="ymd-btn-reset" onclick="ord_resetDateFilters()">Reset Date Filter</button>
+        </div>
+        <div class="error-banner" id="ord-errorBanner"></div>
+        <div class="sharing-grid" aria-label="WH Sharing Percentage">
+          <div class="share-card fresh">
+            <div class="share-label">WH Sharing % · Fresh Items</div>
+            <div class="share-pct" id="ord-freshSharePct">0%</div>
+            <div class="share-sub" id="ord-freshShareSub">Fresh Total: 0</div>
+            <div class="share-bar">
+              <div class="share-bar-fill fresh" id="ord-freshShareBar" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="share-card mt">
+            <div class="share-label">WH Sharing % · MT Items</div>
+            <div class="share-pct" id="ord-mtSharePct">0%</div>
+            <div class="share-sub" id="ord-mtShareSub">MT Total: 0</div>
+            <div class="share-bar">
+              <div class="share-bar-fill mt" id="ord-mtShareBar" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="share-card">
+            <div class="share-label">Combined Fresh + MT Total</div>
+            <div class="share-pct" id="ord-combinedTotal">0</div>
+            <div class="share-sub" id="ord-combinedSub">Based on total orders / received qty</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-banner banner-fresh">
+              <span>Fresh ASN SKU (RAW)</span>
+              <span class="banner-count" id="ord-freshAsnCount">0 ASNs</span>
+            </div>
+            <div class="status-grid" id="ord-freshStatuses"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASN ID</th>
+                    <th>Actual Arrival Time</th>
+                    <th class="num">Expected Quantity</th>
+                    <th class="num">Received Quantity</th>
+                    <th class="num">Putaway Quantity</th>
+                    <th>ASN Status</th>
+                    <th>Completion %</th>
+                  </tr>
+                </thead>
+                <tbody id="ord-freshAsnBody">
+                  <tr><td colspan="7"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="ord-freshAsnFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-banner banner-mt">
+              <span>MT ASN SKU (RAW)</span>
+              <span class="banner-count" id="ord-mtAsnCount">0 ASNs</span>
+            </div>
+            <div class="status-grid" id="ord-mtStatuses"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASN ID</th>
+                    <th>Actual Arrival Time</th>
+                    <th class="num">Expected Quantity</th>
+                    <th class="num">Received Quantity</th>
+                    <th class="num">Putaway Quantity</th>
+                    <th>ASN Status</th>
+                    <th>Completion %</th>
+                  </tr>
+                </thead>
+                <tbody id="ord-mtAsnBody">
+                  <tr><td colspan="7"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="ord-mtAsnFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="prod-grid">
+          <div class="card">
+            <div class="card-title">MTI Productivity (RAW) · Summary</div>
+            <div class="card-sub">Date filter based on Received Time · Ranked highest to lowest by Quantity</div>
+            <div class="table-wrap prod-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Operator</th>
+                    <th class="num">Prod</th>
+                  </tr>
+                </thead>
+                <tbody id="ord-mtiProdBody">
+                  <tr><td colspan="3"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="ord-mtiProdFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Putaway Accuracy · Remarks Summary</div>
+            <div class="card-sub">Date filter based on Putaway Time · Sorted by TRUE Remarks count, highest to lowest</div>
+            <div class="table-wrap prod-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Operator</th>
+                    <th class="num">TRUE</th>
+                    <th class="num">FALSE</th>
+                  </tr>
+                </thead>
+                <tbody id="ord-putawayBody">
+                  <tr><td colspan="3"><div class="skel-box"></div></td></tr>
+                </tbody>
+                <tfoot id="ord-putawayFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card raw-section">
+          <div class="card-title">Fresh ASN SKU (RAW) · All Sheet Data</div>
+          <div class="card-sub" id="ord-rawFreshSub">Date column: Actual Arrival Time · 0 rows</div>
+          <div class="table-wrap raw-table-wrap" id="ord-rawFreshWrap"></div>
+        </div>
+        <div class="card raw-section">
+          <div class="card-title">MT ASN SKU (RAW) · All Sheet Data</div>
+          <div class="card-sub" id="ord-rawMtSub">Date column: Actual Arrival Time · 0 rows</div>
+          <div class="table-wrap raw-table-wrap" id="ord-rawMtWrap"></div>
+        </div>
+        <div class="card raw-section">
+          <div class="card-title">MTI Productivity (RAW) · All Sheet Data</div>
+          <div class="card-sub" id="ord-rawMtiProdSub">Date column: Received Time · 0 rows</div>
+          <div class="table-wrap raw-table-wrap" id="ord-rawMtiProdWrap"></div>
+        </div>
+        <div class="card raw-section">
+          <div class="card-title">Putaway Accuracy · All Sheet Data</div>
+          <div class="card-sub" id="ord-rawPutawaySub">Date column: Putaway Time · 0 rows</div>
+          <div class="table-wrap raw-table-wrap" id="ord-rawPutawayWrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="hc-modal-backdrop" id="hc-staffModal" onclick="hc_closeModalOnBackdrop(event)">
+    <div class="hc-modal">
+      <div class="hc-modal-header">
+        <h3 id="hc-modalTitle">Staff List</h3>
+        <button class="hc-modal-close" onclick="hc_closeModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="hc-modal-body">
+        <ul class="hc-staff-list" id="hc-modalList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ======================================================================
+       CLIENT MEMORY CACHE + TAB NAVIGATION + PREFETCHING
+       ====================================================================== */
+    const clientMemCache = {
+      inbound: null,
+      headcount: null,
+      mti: null,
+      po: null,
+      pallets: null,
+      orders: null
+    };
+    const inflightRequests = {};
+    const renderedModules = {
+      inbound: false,
+      headcount: false,
+      mti: false,
+      po: false,
+      pallets: false,
+      orders: false
+    };
+
+    function debounce(fn, delay) {
+      let timer = null;
+      return function(...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    function runGas(fnName, arg, onSuccess, onFailure, dedupKey) {
+      if (dedupKey && inflightRequests[dedupKey]) {
+        inflightRequests[dedupKey].then(onSuccess).catch(onFailure);
+        return;
+      }
+      const promise = new Promise((resolve, reject) => {
+        const runner = google.script.run
+          .withSuccessHandler(res => resolve(res))
+          .withFailureHandler(err => reject(err));
+        if (arg !== undefined) runner[fnName](arg);
+        else runner[fnName]();
+      });
+
+      if (dedupKey) {
+        inflightRequests[dedupKey] = promise;
+        promise.finally(() => { delete inflightRequests[dedupKey]; });
+      }
+      promise.then(onSuccess).catch(onFailure);
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.nav-tab').forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        document.querySelectorAll('.module-view').forEach(view => {
+          view.classList.toggle('active', view.id === 'view-' + tab);
+        });
+        activateModule(tab, false);
+      });
+    });
+
+    function prefetchModule(tab) {
+      if (clientMemCache[tab] || inflightRequests['prefetch_' + tab]) return;
+      if (tab === 'headcount') {
+        runGas('getStaffHeadcountData', false, res => {
+          if (res && !res.error) clientMemCache.headcount = res;
+        }, () => {}, 'prefetch_headcount');
+      } else if (tab === 'mti') {
+        runGas('getMtiData', false, res => {
+          if (res) clientMemCache.mti = res;
+        }, () => {}, 'prefetch_mti');
+      } else if (tab === 'po') {
+        runGas('getPoForecastData', false, res => {
+          if (res) clientMemCache.po = res;
+        }, () => {}, 'prefetch_po');
+      } else if (tab === 'pallets') {
+        runGas('getPalletData', false, res => {
+          if (res) clientMemCache.pallets = res;
+        }, () => {}, 'prefetch_pallets');
+      } else if (tab === 'orders') {
+        runGas('getTotalOrdersData', false, res => {
+          if (res) clientMemCache.orders = res;
+        }, () => {}, 'prefetch_orders');
+      }
+    }
+
+    function activateModule(tab, forceRefresh) {
+      if (tab === 'inbound') inb_loadData(forceRefresh);
+      else if (tab === 'headcount') hc_loadData(forceRefresh);
+      else if (tab === 'mti') mti_loadData(forceRefresh);
+      else if (tab === 'po') po_loadData(forceRefresh);
+      else if (tab === 'pallets') pm_loadData(forceRefresh);
+      else if (tab === 'orders') ord_loadData(forceRefresh);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      inb_loadData(false);
+      // Warm secondary modules in background shortly after initial paint
+      setTimeout(() => {
+        ['headcount', 'po', 'pallets', 'mti', 'orders'].forEach((m, idx) => {
+          setTimeout(() => prefetchModule(m), idx * 550);
+        });
+      }, 900);
+    });
+
+    /* ======================================================================
+       MODULE 1: INBOUND OPERATIONS SCRIPT
+       ====================================================================== */
+    const INB_STATUS_CARDS = ['Arrived', 'Arriving', 'Scanning', 'Putting', 'Done', 'Checking'];
+
+    function inb_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.inbound) {
+        inb_render(clientMemCache.inbound);
+        return;
+      }
+      const btn = document.getElementById('inb-refreshBtn');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      inb_hideError();
+
+      runGas(
+        'getInboundDashboardData',
+        Boolean(forceRefresh),
+        data => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          clientMemCache.inbound = data;
+          inb_render(data);
+        },
+        err => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          inb_showError(err && err.message ? err.message : String(err));
+        },
+        forceRefresh ? null : 'load_inbound'
+      );
+    }
+
+    function inb_showError(msg) {
+      const el = document.getElementById('inb-errorBanner');
+      el.textContent = 'Error: ' + msg;
+      el.style.display = 'block';
+    }
+    function inb_hideError() {
+      const el = document.getElementById('inb-errorBanner');
+      el.style.display = 'none';
+      el.textContent = '';
+    }
+    function inb_fmtInt(n) {
+      return Math.round(Number(n) || 0).toLocaleString('en-US');
+    }
+    function inb_fmtPct(p) {
+      const v = Number(p) || 0;
+      return (Math.abs(v - Math.round(v)) < 0.005 ? Math.round(v) : v.toFixed(2)) + '%';
+    }
+    function inb_esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function inb_pillClass(status) {
+      const x = String(status || '').toLowerCase();
+      if (x.startsWith('done') || x.startsWith('complete')) return 'pill pill-done';
+      if (x.startsWith('putting') || x.startsWith('putaway') || x.startsWith('scanning') || x.startsWith('scan') || x.startsWith('checking')) return 'pill pill-active';
+      if (x.startsWith('arriv') || x.startsWith('pending') || x.startsWith('reject')) return 'pill pill-warn';
+      return 'pill';
+    }
+
+    function inb_render(data) {
+      renderedModules.inbound = true;
+      document.getElementById('inb-lastRefreshed').textContent =
+        'Last refreshed: ' + (data.refreshedAt || new Date().toLocaleString()) + ' · Cached for 5 min';
+      inb_renderAsnSection(data.fresh, {
+        countId: 'inb-freshAsnCount', statusId: 'inb-freshStatuses',
+        bodyId: 'inb-freshAsnBody', footId: 'inb-freshAsnFoot', emptyLabel: 'No Fresh Items ASN records found.'
+      });
+      inb_renderAsnSection(data.mt, {
+        countId: 'inb-mtAsnCount', statusId: 'inb-mtStatuses',
+        bodyId: 'inb-mtAsnBody', footId: 'inb-mtAsnFoot', emptyLabel: 'No MT Items ASN records found.'
+      });
+      inb_renderProdSection(data.freshProductivity, 'inb-freshProdBody', 'inb-freshProdFoot', 'No Fresh Items productivity data.');
+      inb_renderProdSection(data.mtProductivity, 'inb-mtProdBody', 'inb-mtProdFoot', 'No MT Items productivity data.');
+      inb_renderPutawaySection(data.putawayProductivity);
+    }
+
+    function inb_renderAsnSection(sec, ids) {
+      const records = (sec && sec.records) || [];
+      const counts = (sec && sec.statusCounts) || {};
+      const totals = (sec && sec.totals) || { asnCount: 0, expected: 0, received: 0, putaway: 0 };
+      document.getElementById(ids.countId).textContent = inb_fmtInt(totals.asnCount) + ' ASNs';
+      document.getElementById(ids.statusId).innerHTML = INB_STATUS_CARDS.map(label =>
+        `<div class="status-box"><div class="status-label" title="${inb_esc(label)}">${inb_esc(label)}</div><div class="status-val">${inb_fmtInt(counts[label] || 0)}</div></div>`
+      ).join('');
+      const tbody = document.getElementById(ids.bodyId);
+      const tfoot = document.getElementById(ids.footId);
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">${inb_esc(ids.emptyLabel)}</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = records.map(r => {
+        const pct = Math.max(0, Number(r.percentage) || 0);
+        const barW = Math.min(100, pct).toFixed(1);
+        const isDone = pct >= 100;
+        return `<tr>
+          <td><strong>${inb_esc(r.asn)}</strong></td>
+          <td>${inb_esc(r.arrivalDate || '—')}</td>
+          <td class="num">${inb_fmtInt(r.expected)}</td>
+          <td class="num">${inb_fmtInt(r.received)}</td>
+          <td class="num">${inb_fmtInt(r.putaway)}</td>
+          <td><span class="${inb_pillClass(r.status)}">${inb_esc(r.status)}</span></td>
+          <td><div class="prog-wrap"><div class="prog-track"><div class="prog-fill ${isDone ? 'done' : ''}" style="width:${barW}%"></div></div><span class="prog-text">${inb_fmtPct(pct)}</span></div></td>
+        </tr>`;
+      }).join('');
+      const totalPct = totals.expected > 0 ? (totals.putaway / totals.expected) * 100 : 0;
+      tfoot.innerHTML = `<tr>
+        <td>Total (${inb_fmtInt(totals.asnCount)})</td>
+        <td></td>
+        <td class="num">${inb_fmtInt(totals.expected)}</td>
+        <td class="num">${inb_fmtInt(totals.received)}</td>
+        <td class="num">${inb_fmtInt(totals.putaway)}</td>
+        <td></td>
+        <td><div class="prog-wrap"><div class="prog-track"><div class="prog-fill ${totalPct >= 100 ? 'done' : ''}" style="width:${Math.min(100, Math.max(0, totalPct)).toFixed(1)}%"></div></div><span class="prog-text">${inb_fmtPct(totalPct)}</span></div></td>
+      </tr>`;
+    }
+
+    function inb_renderProdSection(prod, bodyId, footId, emptyMsg) {
+      const records = (prod && prod.records) || [];
+      const total = (prod && prod.total) || 0;
+      const tbody = document.getElementById(bodyId);
+      const tfoot = document.getElementById(footId);
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="empty-msg">${inb_esc(emptyMsg)}</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = records.map((r, idx) =>
+        `<tr><td>${idx + 1}</td><td>${inb_esc(r.operator)}</td><td class="num">${inb_fmtInt(r.prod)}</td></tr>`
+      ).join('');
+      tfoot.innerHTML = `<tr><td colspan="2">Total</td><td class="num">${inb_fmtInt(total)}</td></tr>`;
+    }
+
+    function inb_renderPutawaySection(putaway) {
+      const records = (putaway && putaway.records) || [];
+      const totalTrue = (putaway && putaway.totalTrue) || 0;
+      const totalFalse = (putaway && putaway.totalFalse) || 0;
+      const tbody = document.getElementById('inb-putawayBody');
+      const tfoot = document.getElementById('inb-putawayFoot');
+      if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">No standard putaway records found.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = records.map(r =>
+        `<tr><td>${inb_esc(r.operator)}</td><td class="num"><span class="badge-true">${inb_fmtInt(r.trueCount)}</span></td><td class="num"><span class="badge-false">${inb_fmtInt(r.falseCount)}</span></td></tr>`
+      ).join('');
+      tfoot.innerHTML = `<tr><td>Total</td><td class="num total-cell-true">${inb_fmtInt(totalTrue)}</td><td class="num total-cell-false">${inb_fmtInt(totalFalse)}</td></tr>`;
+    }
+
+    /* ======================================================================
+       MODULE 2: STAFF HEADCOUNT SCRIPT
+       ====================================================================== */
+    let hc_allRecords = [];
+    let hc_teamOrder = ['Inbound', 'Return Inbound', 'Inventory', 'Move Transfer', 'Outbound', 'Others'];
+    let hc_chartInstance = null;
+
+    function hc_applyPayload_(res) {
+      if (!res || res.error) {
+        document.getElementById('hc-tableContainer').innerHTML =
+          '<div class="error-msg">Error loading data: ' + (res && res.error ? res.error : 'Unknown error') + '</div>';
+        return;
+      }
+      hc_teamOrder = res.order || hc_teamOrder;
+      hc_allRecords = res.records || [];
+      hc_populateMonthFilter();
+      hc_applyFilters();
+      renderedModules.headcount = true;
+    }
+
+    function hc_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.headcount) {
+        hc_applyPayload_(clientMemCache.headcount);
+        return;
+      }
+      document.getElementById('hc-tableContainer').innerHTML = '<div class="status-msg">Loading attendance data...</div>';
+      runGas(
+        'getStaffHeadcountData',
+        Boolean(forceRefresh),
+        res => {
+          if (res && !res.error) clientMemCache.headcount = res;
+          hc_applyPayload_(res);
+        },
+        err => {
+          document.getElementById('hc-tableContainer').innerHTML =
+            '<div class="error-msg">Failed to connect to server: ' + err.message + '</div>';
+        },
+        forceRefresh ? null : 'load_headcount'
+      );
+    }
+
+    function hc_populateMonthFilter() {
+      const monthSelect = document.getElementById('hc-monthFilter');
+      const prev = monthSelect.value;
+      const months = Array.from(new Set(hc_allRecords.map(r => r.month))).sort((a, b) => b.localeCompare(a));
+      monthSelect.innerHTML = '<option value="ALL">All Months</option>';
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        monthSelect.appendChild(opt);
+      });
+      if (months.includes(prev)) monthSelect.value = prev;
+    }
+
+    function hc_onMonthChange() {
+      const selectedMonth = document.getElementById('hc-monthFilter').value;
+      const dateInput = document.getElementById('hc-dateFilter');
+      if (selectedMonth !== 'ALL') {
+        if (dateInput.value && !dateInput.value.startsWith(selectedMonth)) {
+          dateInput.value = '';
+        }
+      }
+      hc_applyFilters();
+    }
+
+    function hc_resetFilters() {
+      document.getElementById('hc-monthFilter').value = 'ALL';
+      document.getElementById('hc-dateFilter').value = '';
+      document.getElementById('hc-teamFilter').value = 'ALL';
+      hc_applyFilters();
+    }
+
+    function hc_applyFilters() {
+      const monthVal = document.getElementById('hc-monthFilter').value;
+      const dateVal = document.getElementById('hc-dateFilter').value;
+      const teamVal = document.getElementById('hc-teamFilter').value;
+      const filtered = hc_allRecords.filter(r => {
+        if (monthVal !== 'ALL' && r.month !== monthVal) return false;
+        if (dateVal && r.date !== dateVal) return false;
+        if (teamVal !== 'ALL' && r.team !== teamVal) return false;
+        return true;
+      });
+      const mergedMap = {};
+      filtered.forEach(r => {
+        const key = r.date + '||' + r.team;
+        if (!mergedMap[key]) {
+          mergedMap[key] = {
+            date: r.date,
+            month: r.month,
+            team: r.team,
+            inSet: new Set(),
+            outSet: new Set()
+          };
+        }
+        (r.inNames || []).forEach(n => mergedMap[key].inSet.add(n));
+        (r.outNames || []).forEach(n => mergedMap[key].outSet.add(n));
+      });
+      const rows = Object.values(mergedMap)
+        .map(item => {
+          const inNames = Array.from(item.inSet).sort((a, b) => a.localeCompare(b));
+          const outNames = Array.from(item.outSet).sort((a, b) => a.localeCompare(b));
+          return {
+            date: item.date,
+            month: item.month,
+            team: item.team,
+            inNames: inNames,
+            outNames: outNames,
+            inCount: inNames.length,
+            outCount: outNames.length,
+            diff: inNames.length - outNames.length
+          };
+        })
+        .sort((a, b) => {
+          if (b.date !== a.date) return b.date.localeCompare(a.date);
+          return hc_teamOrder.indexOf(a.team) - hc_teamOrder.indexOf(b.team);
+        });
+      const totalIn = rows.reduce((sum, r) => sum + r.inCount, 0);
+      const totalOut = rows.reduce((sum, r) => sum + r.outCount, 0);
+      const totalDiff = totalIn - totalOut;
+      document.getElementById('hc-totalIn').textContent = totalIn;
+      document.getElementById('hc-totalOut').textContent = totalOut;
+      document.getElementById('hc-totalDiff').textContent = totalDiff;
+      hc_renderChart(rows, teamVal);
+      hc_renderTable(rows, totalIn, totalOut, totalDiff);
+    }
+
+    function hc_renderChart(rows, teamFilter) {
+      const ctx = document.getElementById('hc-attendanceChart').getContext('2d');
+      const teamsToShow = teamFilter === 'ALL' ? hc_teamOrder : [teamFilter];
+      const inTotals = teamsToShow.map(t => rows.filter(r => r.team === t).reduce((s, r) => s + r.inCount, 0));
+      const outTotals = teamsToShow.map(t => rows.filter(r => r.team === t).reduce((s, r) => s + r.outCount, 0));
+      if (hc_chartInstance) hc_chartInstance.destroy();
+      hc_chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: teamsToShow,
+          datasets: [
+            { label: 'Unique SCAN_IN', data: inTotals, backgroundColor: '#3b82f6', borderRadius: 4 },
+            { label: 'Unique SCAN_OUT', data: outTotals, backgroundColor: '#10b981', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    function hc_renderTable(rows, totalIn, totalOut, totalDiff) {
+      const container = document.getElementById('hc-tableContainer');
+      if (!rows.length) {
+        container.innerHTML = '<div class="status-msg">No attendance records match the selected filters.</div>';
+        return;
+      }
+      let html = '<div class="table-wrapper"><table><thead><tr>' +
+        '<th>Date Scanned</th><th>Reporting Team</th>' +
+        '<th class="num">Unique SCAN_IN</th><th class="num">Unique SCAN_OUT</th><th class="num">Variance (In - Out)</th>' +
+        '</tr></thead><tbody>';
+      rows.forEach((r, idx) => {
+        html += '<tr>' +
+          '<td>' + hc_escapeHtml(r.date) + '</td>' +
+          '<td>' + hc_escapeHtml(r.team) + '</td>' +
+          '<td class="num"><button class="clickable-count" onclick="hc_openStaffModal(' + idx + ', \'IN\')">' + r.inCount + '</button></td>' +
+          '<td class="num"><button class="clickable-count out-link" onclick="hc_openStaffModal(' + idx + ', \'OUT\')">' + r.outCount + '</button></td>' +
+          '<td class="num">' + r.diff + '</td>' +
+          '</tr>';
+      });
+      window._hcCurrentRows = rows;
+      html += '<tr class="total-row">' +
+        '<td colspan="2">Total</td>' +
+        '<td class="num">' + totalIn + '</td>' +
+        '<td class="num">' + totalOut + '</td>' +
+        '<td class="num">' + totalDiff + '</td>' +
+        '</tr></tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    function hc_openStaffModal(rowIndex, type) {
+      const row = (window._hcCurrentRows || [])[rowIndex];
+      if (!row) return;
+      const names = type === 'IN' ? row.inNames : row.outNames;
+      const label = type === 'IN' ? 'Unique SCAN_IN' : 'Unique SCAN_OUT';
+      document.getElementById('hc-modalTitle').textContent = `${row.team} · ${row.date} — ${label} (${names.length})`;
+      const listEl = document.getElementById('hc-modalList');
+      if (!names.length) {
+        listEl.innerHTML = '<li><span style="color:#64748b;">No staff names recorded.</span></li>';
+      } else {
+        listEl.innerHTML = names.map((name, i) =>
+          `<li><span class="hc-staff-index">${i + 1}.</span><span>${hc_escapeHtml(name)}</span></li>`
+        ).join('');
+      }
+      document.getElementById('hc-staffModal').classList.add('open');
+    }
+
+    function hc_closeModal() {
+      document.getElementById('hc-staffModal').classList.remove('open');
+    }
+    function hc_closeModalOnBackdrop(e) {
+      if (e.target.id === 'hc-staffModal') hc_closeModal();
+    }
+    function hc_escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ======================================================================
+       MODULE 3: MT FORECAST SCRIPT
+       ====================================================================== */
+    let mti_allRows = [];
+    let mti_filteredRows = [];
+    let mti_currentPage = 1;
+    let mti_pageSize = 25;
+    let mti_chartDate = null;
+    let mti_chartSupplier = null;
+    const mti_debouncedFilter = debounce(() => mti_applyFilters(), 140);
+
+    function mti_applyPayload_(data, showNotice) {
+      mti_allRows = data.rows || [];
+      document.getElementById('mti-lastUpdated').textContent = 'Updated: ' + (data.lastUpdated || '');
+      mti_populateDropdowns();
+      mti_applyFilters();
+      renderedModules.mti = true;
+      if (showNotice) mti_showToast('Loaded ' + mti_allRows.length + ' MTI rows.');
+    }
+
+    function mti_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.mti) {
+        mti_applyPayload_(clientMemCache.mti, false);
+        return;
+      }
+      const btn = document.getElementById('mti-refreshBtn');
+      btn.disabled = true;
+      btn.textContent = '↻ Loading...';
+      document.getElementById('mti-tableContainer').innerHTML = '<div class="loading-overlay">Fetching latest data from Google Sheets...</div>';
+
+      runGas(
+        'getMtiData',
+        Boolean(forceRefresh),
+        data => {
+          btn.disabled = false;
+          btn.textContent = '↻ Refresh';
+          clientMemCache.mti = data;
+          mti_applyPayload_(data, true);
+        },
+        err => {
+          btn.disabled = false;
+          btn.textContent = '↻ Refresh';
+          document.getElementById('mti-tableContainer').innerHTML = '<div class="loading-overlay" style="color:#dc2626;">Error: ' + mti_esc(err.message) + '</div>';
+          mti_showToast('Failed to load data: ' + err.message, true);
+        },
+        forceRefresh ? null : 'load_mti'
+      );
+    }
+
+    function mti_populateDropdowns() {
+      const shops = new Set(), suppliers = new Set(), whs = new Set(), localCb = new Set(), types = new Set();
+      mti_allRows.forEach(r => {
+        if (r.shop_name) shops.add(r.shop_name);
+        if (r.Supplier_Name) suppliers.add(r.Supplier_Name);
+        if (r.WHS_ID) whs.add(r.WHS_ID);
+        if (r.Local_CB) localCb.add(r.Local_CB);
+        if (r.Type) types.add(r.Type);
+      });
+      mti_fillSelect('mti-fShop', Array.from(shops).sort(), 'All Shops');
+      mti_fillSelect('mti-fSupplier', Array.from(suppliers).sort(), 'All Suppliers');
+      mti_fillSelect('mti-fWhs', Array.from(whs).sort(), 'All WHS');
+      mti_fillSelect('mti-fLocalCb', Array.from(localCb).sort(), 'All');
+      mti_fillSelect('mti-fType', Array.from(types).sort(), 'All Types');
+    }
+
+    function mti_fillSelect(id, items, defaultLabel) {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">${defaultLabel}</option>` + items.map(v => `<option value="${mti_esc(v)}">${mti_esc(v)}</option>`).join('');
+      if (items.includes(prev)) sel.value = prev;
+    }
+
+    function mti_clearFilters() {
+      document.getElementById('mti-fBookingDate').value = '';
+      document.getElementById('mti-fArrivedDate').value = '';
+      document.getElementById('mti-fSku').value = '';
+      document.getElementById('mti-fShop').value = '';
+      document.getElementById('mti-fSupplier').value = '';
+      document.getElementById('mti-fWhs').value = '';
+      document.getElementById('mti-fLocalCb').value = '';
+      document.getElementById('mti-fType').value = '';
+      mti_applyFilters();
+    }
+
+    function mti_applyFilters() {
+      const fBooking = document.getElementById('mti-fBookingDate').value.trim().toLowerCase();
+      const fArrived = document.getElementById('mti-fArrivedDate').value.trim().toLowerCase();
+      const fSku = document.getElementById('mti-fSku').value.trim().toLowerCase();
+      const fShop = document.getElementById('mti-fShop').value;
+      const fSupplier = document.getElementById('mti-fSupplier').value;
+      const fWhs = document.getElementById('mti-fWhs').value;
+      const fLocalCb = document.getElementById('mti-fLocalCb').value;
+      const fType = document.getElementById('mti-fType').value;
+
+      mti_filteredRows = mti_allRows.filter(r => {
+        if (fBooking && !String(r.Booking_Date || r.IDate || '').toLowerCase().includes(fBooking)) return false;
+        if (fArrived && !String(r.Actual_Arrived_Date || '').toLowerCase().includes(fArrived)) return false;
+        if (fSku && !(String(r.mt_sku_id).toLowerCase().includes(fSku) || String(r.sku_name).toLowerCase().includes(fSku))) return false;
+        if (fShop && r.shop_name !== fShop) return false;
+        if (fSupplier && r.Supplier_Name !== fSupplier) return false;
+        if (fWhs && r.WHS_ID !== fWhs) return false;
+        if (fLocalCb && r.Local_CB !== fLocalCb) return false;
+        if (fType && r.Type !== fType) return false;
+        return true;
+      });
+      mti_currentPage = 1;
+      mti_updateKPIs();
+      mti_updateCharts();
+      mti_renderTable();
+    }
+
+    function mti_updateKPIs() {
+      const uniqueSkus = new Set(mti_filteredRows.map(r => r.mt_sku_id).filter(Boolean));
+      const totalQty = mti_filteredRows.reduce((acc, r) => acc + (Number(r.QTY) || 0), 0);
+      const totalReceived = mti_filteredRows.reduce((acc, r) => acc + (Number(r.QTY_Received) || 0), 0);
+      const totalCbm = mti_filteredRows.reduce((acc, r) => acc + (Number(r.Est_CBM) || 0), 0);
+      const expRecPct = totalQty > 0 ? ((totalReceived / totalQty) * 100).toFixed(2) + '%' : '0.00%';
+      document.getElementById('mti-kpiSkus').textContent = uniqueSkus.size.toLocaleString();
+      document.getElementById('mti-kpiRows').textContent = mti_filteredRows.length.toLocaleString() + ' filtered rows';
+      document.getElementById('mti-kpiQty').textContent = totalQty.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      document.getElementById('mti-kpiReceived').textContent = totalReceived.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      document.getElementById('mti-kpiExpRecPct').textContent = expRecPct;
+      document.getElementById('mti-kpiCbm').textContent = totalCbm.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function mti_updateCharts() {
+      const dateMap = {};
+      mti_filteredRows.forEach(r => {
+        const d = r.Booking_Date || r.IDate || 'Unscheduled';
+        if (!dateMap[d]) dateMap[d] = { expected: 0, received: 0 };
+        dateMap[d].expected += (Number(r.QTY) || 0);
+        dateMap[d].received += (Number(r.QTY_Received) || 0);
+      });
+      const sortedDates = Object.keys(dateMap).sort().slice(-25);
+      const dateExpectedValues = sortedDates.map(d => dateMap[d].expected);
+      const dateReceivedValues = sortedDates.map(d => dateMap[d].received);
+
+      const ctxDate = document.getElementById('mti-chartByDate').getContext('2d');
+      if (mti_chartDate) mti_chartDate.destroy();
+      mti_chartDate = new Chart(ctxDate, {
+        type: 'bar',
+        data: {
+          labels: sortedDates,
+          datasets: [
+            { label: 'Expected QTY', data: dateExpectedValues, backgroundColor: '#f97316', borderRadius: 4 },
+            { label: 'QTY Received', data: dateReceivedValues, backgroundColor: '#0d9488', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: { x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } }, y: { beginAtZero: true } }
+        }
+      });
+
+      const supMap = {};
+      mti_filteredRows.forEach(r => {
+        const s = r.Supplier_Name || 'Unknown Supplier';
+        supMap[s] = (supMap[s] || 0) + (Number(r.QTY) || 0);
+      });
+      const topSuppliers = Object.entries(supMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const ctxSup = document.getElementById('mti-chartBySupplier').getContext('2d');
+      if (mti_chartSupplier) mti_chartSupplier.destroy();
+      mti_chartSupplier = new Chart(ctxSup, {
+        type: 'bar',
+        data: {
+          labels: topSuppliers.map(x => x[0].length > 26 ? x[0].slice(0, 26) + '…' : x[0]),
+          datasets: [{ label: 'Expected QTY', data: topSuppliers.map(x => x[1]), backgroundColor: '#2563eb', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function mti_changePageSize() {
+      mti_pageSize = parseInt(document.getElementById('mti-pageSize').value, 10) || 25;
+      mti_currentPage = 1;
+      mti_renderTable();
+    }
+
+    function mti_renderTable() {
+      const container = document.getElementById('mti-tableContainer');
+      const total = mti_filteredRows.length;
+      document.getElementById('mti-tableSummary').textContent = `Showing ${total.toLocaleString()} filtered record${total === 1 ? '' : 's'}`;
+      if (total === 0) {
+        container.innerHTML = '<div class="loading-overlay">No matching records found.</div>';
+        document.getElementById('mti-paginationBar').style.display = 'none';
+        return;
+      }
+      const totalPages = Math.ceil(total / mti_pageSize);
+      if (mti_currentPage > totalPages) mti_currentPage = totalPages;
+      const startIdx = (mti_currentPage - 1) * mti_pageSize;
+      const pageRows = mti_filteredRows.slice(startIdx, startIdx + mti_pageSize);
+
+      let html = `<div class="table-scroll"><table><thead><tr>
+        <th>Booking Date ✎</th>
+        <th>MT SKU ID</th>
+        <th>SKU Name</th>
+        <th class="num-col">Expected QTY ✎</th>
+        <th>Actual Arrived Date ✎</th>
+        <th class="num-col">QTY Received ✎</th>
+        <th class="num-col">Rec / Exp %</th>
+        <th>Shop Name</th>
+        <th>Supplier Name</th>
+        <th>WHS ID</th>
+        <th>ADIS</th>
+        <th>ADO</th>
+        <th>Local/CB</th>
+        <th>Type</th>
+        <th class="num-col">Est. CBM</th>
+      </tr></thead><tbody>`;
+
+      pageRows.forEach((r, idx) => {
+        const globalIdx = startIdx + idx;
+        const cbClass = String(r.Local_CB).toLowerCase().includes('local') ? 'badge-local' : (String(r.Local_CB).toLowerCase().includes('cb') ? 'badge-cb' : '');
+        const expRecDisplay = Number(r.QTY) > 0 ? Number(r.Exp_Rec_Pct).toFixed(2) + '%' : '0.00%';
+        html += `<tr>
+          <td class="editable-cell" title="Click to edit Booking Date" onclick="mti_startEdit(this, ${globalIdx}, 'Booking_Date')">${mti_esc(r.Booking_Date || r.IDate)} <span class="edit-icon">✎</span></td>
+          <td><strong>${mti_esc(r.mt_sku_id)}</strong></td>
+          <td title="${mti_esc(r.sku_name)}">${mti_esc(r.sku_name.length > 42 ? r.sku_name.slice(0, 42) + '…' : r.sku_name)}</td>
+          <td class="num-col editable-cell" title="Click to edit Expected QTY" onclick="mti_startEdit(this, ${globalIdx}, 'QTY')">${Number(r.QTY).toLocaleString()} <span class="edit-icon">✎</span></td>
+          <td class="editable-cell" title="Click to edit Actual Arrived Date" onclick="mti_startEdit(this, ${globalIdx}, 'Actual_Arrived_Date')">${mti_esc(r.Actual_Arrived_Date)} <span class="edit-icon">✎</span></td>
+          <td class="num-col editable-cell" title="Click to edit QTY Received" onclick="mti_startEdit(this, ${globalIdx}, 'QTY_Received')">${Number(r.QTY_Received).toLocaleString()} <span class="edit-icon">✎</span></td>
+          <td class="num-col"><strong>${mti_esc(expRecDisplay)}</strong></td>
+          <td>${mti_esc(r.shop_name)}</td>
+          <td title="${mti_esc(r.Supplier_Name)}">${mti_esc(r.Supplier_Name.length > 30 ? r.Supplier_Name.slice(0, 30) + '…' : r.Supplier_Name)}</td>
+          <td>${mti_esc(r.WHS_ID)}</td>
+          <td>${mti_esc(r.ADIS)}</td>
+          <td>${mti_esc(r.ADO)}</td>
+          <td><span class="badge ${cbClass}">${mti_esc(r.Local_CB)}</span></td>
+          <td>${mti_esc(r.Type)}</td>
+          <td class="num-col">${Number(r.Est_CBM).toFixed(2)}</td>
+        </tr>`;
+      });
+
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+
+      const pagBar = document.getElementById('mti-paginationBar');
+      pagBar.style.display = 'flex';
+      document.getElementById('mti-pageInfo').textContent = `Page ${mti_currentPage} of ${totalPages} (${startIdx + 1}–${Math.min(startIdx + mti_pageSize, total)} of ${total})`;
+
+      let btnsHtml = `<button class="page-btn" onclick="mti_goPage(1)" ${mti_currentPage === 1 ? 'disabled' : ''}>« First</button>
+        <button class="page-btn" onclick="mti_goPage(${mti_currentPage - 1})" ${mti_currentPage === 1 ? 'disabled' : ''}>‹ Prev</button>`;
+      const startPage = Math.max(1, mti_currentPage - 2);
+      const endPage = Math.min(totalPages, mti_currentPage + 2);
+      for (let p = startPage; p <= endPage; p++) {
+        btnsHtml += `<button class="page-btn ${p === mti_currentPage ? 'active' : ''}" onclick="mti_goPage(${p})">${p}</button>`;
+      }
+      btnsHtml += `<button class="page-btn" onclick="mti_goPage(${mti_currentPage + 1})" ${mti_currentPage === totalPages ? 'disabled' : ''}>Next ›</button>
+        <button class="page-btn" onclick="mti_goPage(${totalPages})" ${mti_currentPage === totalPages ? 'disabled' : ''}>Last »</button>`;
+      document.getElementById('mti-pageButtons').innerHTML = btnsHtml;
+    }
+
+    function mti_goPage(p) {
+      mti_currentPage = p;
+      mti_renderTable();
+    }
+
+    function mti_startEdit(tdElem, filteredIdx, field) {
+      if (tdElem.querySelector('input')) return;
+      const rowObj = mti_filteredRows[filteredIdx];
+      if (!rowObj) return;
+      const currentVal = field === 'Booking_Date' ? (rowObj.Booking_Date || rowObj.IDate || '') : rowObj[field];
+      const inputType = (field === 'QTY' || field === 'QTY_Received') ? 'number' : 'text';
+      const stepAttr = (field === 'QTY' || field === 'QTY_Received') ? 'step="any"' : '';
+      tdElem.innerHTML = `<input type="${inputType}" ${stepAttr} class="inline-edit-input" value="${mti_esc(currentVal)}" />`;
+      const input = tdElem.querySelector('input');
+      input.focus();
+      input.select();
+      let committed = false;
+      const commit = () => {
+        if (committed) return;
+        committed = true;
+        const newVal = input.value.trim();
+        if (String(newVal) === String(currentVal)) {
+          mti_renderTable();
+          return;
+        }
+        tdElem.innerHTML = `<span class="save-indicator">Saving...</span>`;
+        google.script.run
+          .withSuccessHandler(() => {
+            if (field === 'Booking_Date') {
+              rowObj.Booking_Date = newVal;
+              rowObj.IDate = newVal;
+            } else if (field === 'QTY' || field === 'QTY_Received') {
+              rowObj[field] = parseFloat(newVal) || 0;
+            } else {
+              rowObj[field] = newVal;
+            }
+            const expQ = Number(rowObj.QTY) || 0;
+            const recQ = Number(rowObj.QTY_Received) || 0;
+            rowObj.Exp_Rec_Pct = expQ > 0 ? Number(((recQ / expQ) * 100).toFixed(2)) : 0;
+            clientMemCache.mti = null;
+            mti_updateKPIs();
+            mti_updateCharts();
+            mti_renderTable();
+            mti_showToast(`Saved ${field} for SKU ${rowObj.mt_sku_id}`);
+          })
+          .withFailureHandler(err => {
+            mti_renderTable();
+            mti_showToast('Save failed: ' + err.message, true);
+          })
+          .updatePlannerField(rowObj.sheetRow, field, newVal);
+      };
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        else if (e.key === 'Escape') { committed = true; mti_renderTable(); }
+      });
+      input.addEventListener('blur', commit);
+    }
+
+    function mti_showToast(msg, isError) {
+      const el = document.getElementById('mti-toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(window._mtiToastTimer);
+      window._mtiToastTimer = setTimeout(() => { el.className = 'toast'; }, 3200);
+    }
+
+    function mti_esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ======================================================================
+       MODULE 4: PO FORECAST SCRIPT
+       ====================================================================== */
+    const po_state = {
+      data: null,
+      filteredRecords: [],
+      dailySummary: [],
+      selectedDate: null,
+      chart: null
+    };
+    const po_debouncedFilter = debounce(() => po_applyFilters(), 140);
+
+    function po_applyPayload_(data) {
+      po_state.data = data || { warehouses: [], months: [], records: [] };
+      po_populateFilters();
+      po_applyFilters();
+      document.getElementById('po-lastUpdated').textContent =
+        data && data.generatedAt ? 'Updated: ' + data.generatedAt : 'Updated just now';
+      renderedModules.po = true;
+    }
+
+    function po_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.po) {
+        po_applyPayload_(clientMemCache.po);
+        return;
+      }
+      const btn = document.getElementById('po-refreshBtn');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      po_hideError();
+
+      runGas(
+        'getPoForecastData',
+        Boolean(forceRefresh),
+        data => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          clientMemCache.po = data;
+          po_applyPayload_(data);
+        },
+        err => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          po_showError(err && err.message ? err.message : 'Unable to load forecast data.');
+        },
+        forceRefresh ? null : 'load_po'
+      );
+    }
+
+    function po_populateFilters() {
+      const whSelect = document.getElementById('po-warehouseFilter');
+      const monthSelect = document.getElementById('po-monthFilter');
+      const prevWh = whSelect.value;
+      const prevMonth = monthSelect.value;
+      const warehouses = (po_state.data && po_state.data.warehouses) || [];
+      const months = (po_state.data && po_state.data.months) || [];
+
+      whSelect.innerHTML = '<option value="ALL">All Warehouses</option>' +
+        warehouses.map(w => `<option value="${po_escapeHtml(w)}">${po_escapeHtml(w)}</option>`).join('');
+      if (warehouses.includes(prevWh)) whSelect.value = prevWh;
+
+      monthSelect.innerHTML = '<option value="ALL">All Months</option>' +
+        months.map(m => `<option value="${po_escapeHtml(m)}">${po_escapeHtml(po_formatMonthLabel(m))}</option>`).join('');
+      if (months.includes(prevMonth)) {
+        monthSelect.value = prevMonth;
+      } else if (months.length > 0) {
+        monthSelect.value = months[0];
+      }
+    }
+
+    function po_formatMonthLabel(ym) {
+      const parts = String(ym).split('-');
+      if (parts.length !== 2) return ym;
+      const year = Number(parts[0]);
+      const monthIdx = Number(parts[1]) - 1;
+      const dt = new Date(Date.UTC(year, monthIdx, 1));
+      if (isNaN(dt.getTime())) return ym;
+      return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    function po_applyFilters() {
+      if (!po_state.data) return;
+      const wh = document.getElementById('po-warehouseFilter').value;
+      const month = document.getElementById('po-monthFilter').value;
+      const type = document.getElementById('po-typeFilter').value;
+      const search = document.getElementById('po-searchFilter').value.trim().toLowerCase();
+      const records = po_state.data.records || [];
+
+      po_state.filteredRecords = records.filter(r => {
+        if (wh !== 'ALL' && r.warehouse !== wh) return false;
+        if (month !== 'ALL' && !r.expectedDate.startsWith(month + '-')) return false;
+        if (type !== 'ALL' && r.type !== type) return false;
+        if (search) {
+          const asnMatch = (r.asn || '').toLowerCase().includes(search);
+          const ordMatch = (r.order || '').toLowerCase().includes(search);
+          if (!asnMatch && !ordMatch) return false;
+        }
+        return true;
+      });
+
+      po_buildDailySummary();
+      po_renderKpis();
+      po_renderDailyTable();
+      po_renderChart();
+
+      if (po_state.selectedDate) {
+        const stillExists = po_state.dailySummary.some(d => d.date === po_state.selectedDate);
+        if (stillExists) po_renderDateDetails(po_state.selectedDate);
+        else po_clearSelectedDate();
+      }
+    }
+
+    function po_buildDailySummary() {
+      const map = new Map();
+      po_state.filteredRecords.forEach(r => {
+        const key = r.expectedDate;
+        if (!map.has(key)) {
+          map.set(key, { date: key, poQty: 0, miQty: 0, totalQty: 0, poCbm: 0, miCbm: 0, totalCbm: 0 });
+        }
+        const row = map.get(key);
+        const qty = Number(r.qty) || 0;
+        const cbm = Number(r.cbm) || 0;
+        if (r.type === 'PO') { row.poQty += qty; row.poCbm += cbm; }
+        else if (r.type === 'MI') { row.miQty += qty; row.miCbm += cbm; }
+        row.totalQty += qty;
+        row.totalCbm += cbm;
+      });
+      po_state.dailySummary = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function po_renderKpis() {
+      let totalQty = 0, totalCbm = 0;
+      const asnSet = new Set();
+      const orderSet = new Set();
+      po_state.filteredRecords.forEach(r => {
+        totalQty += Number(r.qty) || 0;
+        totalCbm += Number(r.cbm) || 0;
+        if (r.asn) asnSet.add(r.asn);
+        if (r.order) orderSet.add(r.order);
+      });
+      document.getElementById('po-kpiQty').textContent = po_formatInt(totalQty);
+      document.getElementById('po-kpiCbm').textContent = po_formatDecimal(totalCbm);
+      document.getElementById('po-kpiAsn').textContent = po_formatInt(asnSet.size);
+      document.getElementById('po-kpiOrders').textContent = po_formatInt(orderSet.size);
+    }
+
+    function po_renderDailyTable() {
+      const tbody = document.getElementById('po-dailyTableBody');
+      const countLabel = document.getElementById('po-dailyCount');
+      const rows = po_state.dailySummary;
+      countLabel.textContent = rows.length + (rows.length === 1 ? ' day' : ' days');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No forecast records match the selected filters.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(d => {
+        const isSelected = po_state.selectedDate === d.date;
+        return `<tr class="${isSelected ? 'selected-row' : ''}">
+          <td><button class="date-link" onclick="po_selectDate('${po_escapeHtml(d.date)}')">${po_escapeHtml(d.date)}</button></td>
+          <td class="num">${po_formatInt(d.poQty)}</td>
+          <td class="num">${po_formatInt(d.miQty)}</td>
+          <td class="num"><strong>${po_formatInt(d.totalQty)}</strong></td>
+          <td class="num">${po_formatDecimal(d.poCbm)}</td>
+          <td class="num">${po_formatDecimal(d.miCbm)}</td>
+          <td class="num"><strong>${po_formatDecimal(d.totalCbm)}</strong></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function po_renderChart() {
+      const ctx = document.getElementById('po-dailyChart').getContext('2d');
+      const labels = po_state.dailySummary.map(d => d.date.slice(5));
+      const poData = po_state.dailySummary.map(d => d.poQty);
+      const miData = po_state.dailySummary.map(d => d.miQty);
+      if (po_state.chart) po_state.chart.destroy();
+      po_state.chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'PO Qty', data: poData, backgroundColor: '#2563eb', borderRadius: 4 },
+            { label: 'MI Qty', data: miData, backgroundColor: '#f59e0b', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12 } } } },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { stacked: true, beginAtZero: true, ticks: { font: { size: 11 }, callback: v => Number(v).toLocaleString('en-US') } }
+          }
+        }
+      });
+    }
+
+    function po_selectDate(dateStr) {
+      po_state.selectedDate = dateStr;
+      po_renderDailyTable();
+      po_renderDateDetails(dateStr);
+    }
+
+    function po_clearSelectedDate() {
+      po_state.selectedDate = null;
+      document.getElementById('po-detailBox').style.display = 'none';
+      po_renderDailyTable();
+    }
+
+    function po_renderDateDetails(dateStr) {
+      const detailBox = document.getElementById('po-detailBox');
+      const titleEl = document.getElementById('po-detailTitle');
+      const tbody = document.getElementById('po-detailTableBody');
+      const items = po_state.filteredRecords.filter(r => r.expectedDate === dateStr);
+      titleEl.textContent = `Line Items for ${dateStr} (${items.length})`;
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No line items for this date.</td></tr>';
+      } else {
+        tbody.innerHTML = items.map(r => {
+          const badgeClass = r.type === 'PO' ? 'badge-po' : (r.type === 'MI' ? 'badge-mi' : '');
+          return `<tr>
+            <td>${po_escapeHtml(r.warehouse)}</td>
+            <td>${po_escapeHtml(r.asn || '—')}</td>
+            <td>${po_escapeHtml(r.order || '—')}</td>
+            <td><span class="badge ${badgeClass}">${po_escapeHtml(r.type || '—')}</span></td>
+            <td>${po_escapeHtml(r.skuSize || '—')}</td>
+            <td class="num">${po_formatInt(r.qty)}</td>
+            <td class="num">${po_formatDecimal(r.cbm)}</td>
+          </tr>`;
+        }).join('');
+      }
+      detailBox.style.display = 'block';
+    }
+
+    function po_showError(message) {
+      const banner = document.getElementById('po-errorBanner');
+      banner.textContent = message;
+      banner.style.display = 'block';
+    }
+    function po_hideError() {
+      const banner = document.getElementById('po-errorBanner');
+      banner.textContent = '';
+      banner.style.display = 'none';
+    }
+    function po_formatInt(num) { return Math.round(Number(num) || 0).toLocaleString('en-US'); }
+    function po_formatDecimal(num) { return (Number(num) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function po_escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /* ======================================================================
+       MODULE 5: PALLET MONITORING SCRIPT
+       ====================================================================== */
+    let pm_allRecords = [];
+    let pm_whChartInstance = null;
+    const pm_debouncedFilter = debounce(() => pm_applyFilters(), 140);
+
+    function pm_applyPayload_(data) {
+      if (!data || data.error) {
+        pm_showError(data && data.error ? data.error : 'Unknown error occurred.');
+        return;
+      }
+      pm_allRecords = data.records || [];
+      document.getElementById('pm-lastUpdated').textContent = data.lastUpdated ? 'Last updated: ' + data.lastUpdated : '';
+      pm_populateFilterOptions(pm_allRecords);
+      pm_applyFilters();
+      renderedModules.pallets = true;
+    }
+
+    function pm_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.pallets) {
+        pm_applyPayload_(clientMemCache.pallets);
+        return;
+      }
+      const btn = document.getElementById('pm-refreshBtn');
+      btn.disabled = true;
+      document.getElementById('pm-tableContainer').innerHTML = '<div class="loading-box">Loading pallet monitoring data...</div>';
+
+      runGas(
+        'getPalletData',
+        Boolean(forceRefresh),
+        data => {
+          btn.disabled = false;
+          clientMemCache.pallets = data;
+          pm_applyPayload_(data);
+        },
+        err => {
+          btn.disabled = false;
+          pm_showError(err && err.message ? err.message : String(err));
+        },
+        forceRefresh ? null : 'load_pallets'
+      );
+    }
+
+    function pm_showError(msg) {
+      document.getElementById('pm-tableContainer').innerHTML =
+        '<div class="error-box"><strong>Error loading data:</strong> ' + pm_escapeHtml(msg) + '</div>';
+    }
+
+    function pm_populateFilterOptions(records) {
+      const whSet = new Set(), monthMap = new Map(), statusSet = new Set(), remarksSet = new Set();
+      records.forEach(r => {
+        if (r.originWh) whSet.add(r.originWh);
+        if (r.monthKey && r.monthKey !== 'UNDATED') monthMap.set(r.monthKey, r.monthLabel);
+        if (r.status) statusSet.add(r.status);
+        if (r.remarks) remarksSet.add(r.remarks);
+      });
+      pm_setSelectOptions('pm-filterWh', Array.from(whSet).sort(), 'All Origin WH');
+      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+      const monthSelect = document.getElementById('pm-filterMonth');
+      const prevMonth = monthSelect.value;
+      monthSelect.innerHTML = '<option value="ALL">All Months</option>';
+      sortedMonths.forEach(([key, label]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = label;
+        monthSelect.appendChild(opt);
+      });
+      if (monthMap.has(prevMonth)) monthSelect.value = prevMonth;
+      pm_setSelectOptions('pm-filterStatus', Array.from(statusSet).sort(), 'All Statuses');
+      pm_setSelectOptions('pm-filterRemarks', Array.from(remarksSet).sort(), 'All Remarks');
+    }
+
+    function pm_setSelectOptions(selectId, values, defaultLabel) {
+      const select = document.getElementById(selectId);
+      const prev = select.value;
+      select.innerHTML = '<option value="ALL">' + pm_escapeHtml(defaultLabel) + '</option>';
+      values.forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        select.appendChild(opt);
+      });
+      if (values.includes(prev)) select.value = prev;
+    }
+
+    function pm_resetFilters() {
+      document.getElementById('pm-filterWh').value = 'ALL';
+      document.getElementById('pm-filterMonth').value = 'ALL';
+      document.getElementById('pm-filterStatus').value = 'ALL';
+      document.getElementById('pm-filterRemarks').value = 'ALL';
+      document.getElementById('pm-searchInput').value = '';
+      pm_applyFilters();
+    }
+
+    function pm_applyFilters() {
+      const whFilter = document.getElementById('pm-filterWh').value;
+      const monthFilter = document.getElementById('pm-filterMonth').value;
+      const statusFilter = document.getElementById('pm-filterStatus').value;
+      const remarksFilter = document.getElementById('pm-filterRemarks').value;
+      const searchQuery = document.getElementById('pm-searchInput').value.trim().toLowerCase();
+
+      const filtered = pm_allRecords.filter(r => {
+        if (whFilter !== 'ALL' && r.originWh !== whFilter) return false;
+        if (monthFilter !== 'ALL' && r.monthKey !== monthFilter) return false;
+        if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+        if (remarksFilter !== 'ALL' && r.remarks !== remarksFilter) return false;
+        if (searchQuery) {
+          const hay = [r.ref, r.asn, r.shippingId, r.plate, r.originWh, r.truckType, r.status, r.remarks].join(' ').toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+      pm_updateKpis(filtered);
+      pm_updateChart(filtered);
+      pm_renderTable(filtered);
+    }
+
+    function pm_updateKpis(records) {
+      let totalPallets = 0, pulledOutPallets = 0, pendingPallets = 0;
+      records.forEach(r => {
+        const cnt = Number(r.palletCount) || 0;
+        totalPallets += cnt;
+        const remLower = String(r.remarks || '').trim().toLowerCase();
+        if (remLower === 'pulled out') pulledOutPallets += cnt;
+        else if (remLower === 'pending') pendingPallets += cnt;
+      });
+      const completionPct = totalPallets > 0 ? ((pulledOutPallets / totalPallets) * 100).toFixed(1) + '%' : '0.0%';
+      document.getElementById('pm-kpiTotal').textContent = totalPallets.toLocaleString();
+      document.getElementById('pm-kpiTotalSub').textContent = records.length.toLocaleString() + (records.length === 1 ? ' record' : ' records');
+      document.getElementById('pm-kpiPulledOut').textContent = pulledOutPallets.toLocaleString();
+      document.getElementById('pm-kpiPending').textContent = pendingPallets.toLocaleString();
+      document.getElementById('pm-kpiCompletion').textContent = completionPct;
+    }
+
+    function pm_updateChart(records) {
+      const whStats = new Map();
+      records.forEach(r => {
+        const wh = r.originWh || 'Unassigned';
+        if (!whStats.has(wh)) whStats.set(wh, { pulledOut: 0, pending: 0 });
+        const entry = whStats.get(wh);
+        const cnt = Number(r.palletCount) || 0;
+        const remLower = String(r.remarks || '').trim().toLowerCase();
+        if (remLower === 'pulled out') entry.pulledOut += cnt;
+        else if (remLower === 'pending') entry.pending += cnt;
+      });
+      const labels = Array.from(whStats.keys()).sort((a, b) => {
+        const sumA = whStats.get(a).pulledOut + whStats.get(a).pending;
+        const sumB = whStats.get(b).pulledOut + whStats.get(b).pending;
+        return sumB - sumA;
+      });
+      const pulledOutSeries = labels.map(wh => whStats.get(wh).pulledOut);
+      const pendingSeries = labels.map(wh => whStats.get(wh).pending);
+      const ctx = document.getElementById('pm-whChart').getContext('2d');
+      if (pm_whChartInstance) pm_whChartInstance.destroy();
+      pm_whChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'Pulled Out', data: pulledOutSeries, backgroundColor: '#16a34a', borderRadius: 4 },
+            { label: 'Remaining Unclaimed (Pending)', data: pendingSeries, backgroundColor: '#f59e0b', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    function pm_renderTable(records) {
+      const container = document.getElementById('pm-tableContainer');
+      document.getElementById('pm-tableCount').textContent = records.length.toLocaleString() + (records.length === 1 ? ' row' : ' rows');
+      if (!records.length) {
+        container.innerHTML = '<div class="empty-box">No pallet records match the current filters.</div>';
+        return;
+      }
+      let html = '<div class="table-responsive"><table><thead><tr>' +
+        '<th>Ref #</th><th>Origin WH</th><th>Truck Type</th><th>Plate #</th><th>Shipping ID</th>' +
+        '<th>ASN</th><th>Date of Arrival</th><th>Status</th><th class="num">Pallet Count</th>' +
+        '<th class="num">ASN QTY</th><th>Pallet Remarks</th></tr></thead><tbody>';
+      records.forEach(r => {
+        const rem = r.remarks || '';
+        const remLower = rem.trim().toLowerCase();
+        let badgeClass = 'badge-other';
+        if (remLower === 'pulled out') badgeClass = 'badge-pulled';
+        else if (remLower === 'pending') badgeClass = 'badge-pending';
+        html += '<tr>' +
+          '<td>' + pm_escapeHtml(r.ref) + '</td>' +
+          '<td><strong>' + pm_escapeHtml(r.originWh) + '</strong></td>' +
+          '<td>' + pm_escapeHtml(r.truckType) + '</td>' +
+          '<td>' + pm_escapeHtml(r.plate) + '</td>' +
+          '<td>' + pm_escapeHtml(r.shippingId) + '</td>' +
+          '<td>' + pm_escapeHtml(r.asn) + '</td>' +
+          '<td>' + pm_escapeHtml(r.dateOfArrival) + '</td>' +
+          '<td>' + pm_escapeHtml(r.status) + '</td>' +
+          '<td class="num"><strong>' + Number(r.palletCount || 0).toLocaleString() + '</strong></td>' +
+          '<td class="num">' + Number(r.asnQty || 0).toLocaleString() + '</td>' +
+          '<td>' + (rem ? '<span class="badge ' + badgeClass + '">' + pm_escapeHtml(rem) + '</span>' : '') + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    function pm_escapeHtml(str) {
+      return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ======================================================================
+       MODULE 6: TOTAL ORDERS SCRIPT
+       ====================================================================== */
+    let ord_rawPayload = null;
+    const ord_ymdState = { year: 'ALL', month: 'ALL', date: 'ALL' };
+
+    function ord_applyPayload_(data) {
+      ord_rawPayload = data || {};
+      ord_populateYmdFilters(ord_rawPayload.dateOptions);
+      ord_applyYmdAndRender();
+      renderedModules.orders = true;
+    }
+
+    function ord_loadData(forceRefresh) {
+      if (!forceRefresh && clientMemCache.orders) {
+        ord_applyPayload_(clientMemCache.orders);
+        return;
+      }
+      const btn = document.getElementById('ord-refreshBtn');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      ord_hideError();
+
+      runGas(
+        'getTotalOrdersData',
+        Boolean(forceRefresh),
+        data => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          clientMemCache.orders = data;
+          ord_applyPayload_(data);
+        },
+        err => {
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          ord_showError(err && err.message ? err.message : String(err));
+        },
+        forceRefresh ? null : 'load_orders'
+      );
+    }
+
+    function ord_showError(msg) {
+      const el = document.getElementById('ord-errorBanner');
+      el.textContent = 'Error: ' + msg;
+      el.style.display = 'block';
+    }
+    function ord_hideError() {
+      const el = document.getElementById('ord-errorBanner');
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+
+    function ord_populateYmdFilters(opts) {
+      const years = (opts && opts.years) || [];
+      const months = (opts && opts.months) || [];
+      const dates = (opts && opts.dates) || [];
+      const ySel = document.getElementById('ord-yearFilter');
+      const mSel = document.getElementById('ord-monthFilter');
+      const dSel = document.getElementById('ord-dateFilter');
+      ySel.innerHTML = '<option value="ALL">All Years</option>' + years.map(y => `<option value="${inb_esc(y)}">${inb_esc(y)}</option>`).join('');
+      mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${inb_esc(m)}">${inb_esc(m)}</option>`).join('');
+      dSel.innerHTML = '<option value="ALL">All Dates</option>' + dates.map(d => `<option value="${inb_esc(d)}">${inb_esc(d)}</option>`).join('');
+      ySel.value = ord_ymdState.year;
+      mSel.value = ord_ymdState.month;
+      dSel.value = ord_ymdState.date;
+    }
+
+    function ord_onYmdChange(changedLevel) {
+      const ySel = document.getElementById('ord-yearFilter');
+      const mSel = document.getElementById('ord-monthFilter');
+      const dSel = document.getElementById('ord-dateFilter');
+      if (changedLevel === 'year') {
+        ord_ymdState.year = ySel.value;
+        if (ord_ymdState.year !== 'ALL') {
+          if (ord_ymdState.month !== 'ALL' && !ord_ymdState.month.startsWith(ord_ymdState.year + '-')) {
+            ord_ymdState.month = 'ALL'; mSel.value = 'ALL';
+          }
+          if (ord_ymdState.date !== 'ALL' && !ord_ymdState.date.startsWith(ord_ymdState.year + '-')) {
+            ord_ymdState.date = 'ALL'; dSel.value = 'ALL';
+          }
+        }
+      } else if (changedLevel === 'month') {
+        ord_ymdState.month = mSel.value;
+        if (ord_ymdState.month !== 'ALL') {
+          const yr = ord_ymdState.month.slice(0, 4);
+          ord_ymdState.year = yr; ySel.value = yr;
+          if (ord_ymdState.date !== 'ALL' && !ord_ymdState.date.startsWith(ord_ymdState.month + '-')) {
+            ord_ymdState.date = 'ALL'; dSel.value = 'ALL';
+          }
+        }
+      } else if (changedLevel === 'date') {
+        ord_ymdState.date = dSel.value;
+        if (ord_ymdState.date !== 'ALL') {
+          const yr = ord_ymdState.date.slice(0, 4);
+          const mo = ord_ymdState.date.slice(0, 7);
+          ord_ymdState.year = yr; ySel.value = yr;
+          ord_ymdState.month = mo; mSel.value = mo;
+        }
+      }
+      ord_applyYmdAndRender();
+    }
+
+    function ord_resetDateFilters() {
+      ord_ymdState.year = 'ALL';
+      ord_ymdState.month = 'ALL';
+      ord_ymdState.date = 'ALL';
+      document.getElementById('ord-yearFilter').value = 'ALL';
+      document.getElementById('ord-monthFilter').value = 'ALL';
+      document.getElementById('ord-dateFilter').value = 'ALL';
+      ord_applyYmdAndRender();
+    }
+
+    function ord_matchesYmd(item) {
+      if (!item) return true;
+      const iso = item.dateIso || item.arrivalDateIso || '';
+      const yr = item.year || (iso ? iso.slice(0, 4) : '');
+      const mo = item.month || (iso ? iso.slice(0, 7) : '');
+      if (ord_ymdState.date !== 'ALL') return iso === ord_ymdState.date;
+      if (ord_ymdState.month !== 'ALL') return mo === ord_ymdState.month;
+      if (ord_ymdState.year !== 'ALL') return yr === ord_ymdState.year;
+      return true;
+    }
+
+    function ord_filterAsnSummary(summaryObj) {
+      const recs = ((summaryObj && summaryObj.records) || []).filter(ord_matchesYmd);
+      const statusCounts = {};
+      let expected = 0, received = 0, putaway = 0;
+      recs.forEach(r => {
+        expected += Number(r.expected) || 0;
+        received += Number(r.received) || 0;
+        putaway += Number(r.putaway) || 0;
+        const b = (typeof inb_bucket_ === 'function') ? inb_bucket_(r.status) : r.status;
+        if (b) statusCounts[b] = (statusCounts[b] || 0) + 1;
+      });
+      return {
+        records: recs,
+        statusCounts: statusCounts,
+        totals: { asnCount: recs.length, expected: expected, received: received, putaway: putaway }
+      };
+    }
+
+    function ord_filterProdSummary(prodObj) {
+      const filteredRows = ((prodObj && prodObj.records) || []).filter(ord_matchesYmd);
+      const byOp = new Map();
+      filteredRows.forEach(r => {
+        const op = r.operator || '';
+        if (!op) return;
+        byOp.set(op, (byOp.get(op) || 0) + (Number(r.prod) || 0));
+      });
+      const records = Array.from(byOp.entries())
+        .map(([operator, prod]) => ({ operator: operator, prod: prod }))
+        .sort((a, b) => b.prod - a.prod || a.operator.localeCompare(b.operator));
+      const total = records.reduce((s, x) => s + x.prod, 0);
+      return { records: records, total: total };
+    }
+
+    function ord_filterPutawaySummary(putObj) {
+      const filteredRows = ((putObj && putObj.records) || []).filter(ord_matchesYmd);
+      const byOp = new Map();
+      filteredRows.forEach(r => {
+        const op = r.operator || '';
+        if (!op) return;
+        if (!byOp.has(op)) byOp.set(op, { operator: op, trueCount: 0, falseCount: 0 });
+        const item = byOp.get(op);
+        item.trueCount += Number(r.trueCount) || 0;
+        item.falseCount += Number(r.falseCount) || 0;
+      });
+      const records = Array.from(byOp.values()).sort((a, b) => b.trueCount - a.trueCount || a.operator.localeCompare(b.operator));
+      return {
+        records: records,
+        totalTrue: records.reduce((s, x) => s + x.trueCount, 0),
+        totalFalse: records.reduce((s, x) => s + x.falseCount, 0)
+      };
+    }
+
+    function ord_filterRawSheet(rawObj) {
+      if (!rawObj) return { headers: [], rows: [], dateHeader: '' };
+      const rows = (rawObj.rows || []).filter(ord_matchesYmd);
+      return { ...rawObj, rows: rows };
+    }
+
+    function ord_applyYmdAndRender() {
+      const data = ord_rawPayload || {};
+      const hasFilter = ord_ymdState.year !== 'ALL' || ord_ymdState.month !== 'ALL' || ord_ymdState.date !== 'ALL';
+      const filterDesc = ord_ymdState.date !== 'ALL'
+        ? `Date: ${ord_ymdState.date}`
+        : (ord_ymdState.month !== 'ALL'
+          ? `Month: ${ord_ymdState.month}`
+          : (ord_ymdState.year !== 'ALL' ? `Year: ${ord_ymdState.year}` : 'Default view: Total of all records'));
+
+      document.getElementById('ord-lastRefreshed').textContent =
+        `${filterDesc} · Last refreshed: ${data.refreshedAt || new Date().toLocaleString()} · Cached for 5 min`;
+
+      const freshFiltered = hasFilter ? ord_filterAsnSummary(data.fresh) : (data.fresh || {});
+      const mtFiltered = hasFilter ? ord_filterAsnSummary(data.mt) : (data.mt || {});
+      const mtiProdFiltered = hasFilter ? ord_filterProdSummary(data.mtiProductivity) : (data.mtiProductivity || {});
+      const putawayFiltered = hasFilter ? ord_filterPutawaySummary(data.putawaySummary) : (data.putawaySummary || {});
+      const rawSheets = data.rawSheets || {};
+      const rawFresh = hasFilter ? ord_filterRawSheet(rawSheets.freshAsnSku) : (rawSheets.freshAsnSku || {});
+      const rawMt = hasFilter ? ord_filterRawSheet(rawSheets.mtAsnSku) : (rawSheets.mtAsnSku || {});
+      const rawMtiProd = hasFilter ? ord_filterRawSheet(rawSheets.mtiProductivity) : (rawSheets.mtiProductivity || {});
+      const rawPutaway = hasFilter ? ord_filterRawSheet(rawSheets.putawayAccuracy) : (rawSheets.putawayAccuracy || {});
+
+      let freshVal, mtVal, totalVal, freshPct, mtPct;
+      if (!hasFilter && data.whSharing) {
+        freshVal = Number(data.whSharing.freshValue) || 0;
+        mtVal = Number(data.whSharing.mtValue) || 0;
+        totalVal = Number(data.whSharing.totalValue) || 0;
+        freshPct = Number(data.whSharing.freshPct) || 0;
+        mtPct = Number(data.whSharing.mtPct) || 0;
+      } else {
+        const fTot = (freshFiltered && freshFiltered.totals) || {};
+        const mTot = (mtFiltered && mtFiltered.totals) || {};
+        freshVal = Number(fTot.received || 0) || Number(fTot.expected || 0) || ((rawFresh.rows || []).length);
+        mtVal = Number(mTot.received || 0) || Number(mTot.expected || 0) || ((rawMt.rows || []).length);
+        totalVal = freshVal + mtVal;
+        freshPct = totalVal > 0 ? Number(((freshVal / totalVal) * 100).toFixed(2)) : 0;
+        mtPct = totalVal > 0 ? Number(((mtVal / totalVal) * 100).toFixed(2)) : 0;
+      }
+
+      document.getElementById('ord-freshSharePct').textContent = freshPct.toFixed(2) + '%';
+      document.getElementById('ord-freshShareSub').textContent = 'Fresh Total: ' + inb_fmtInt(freshVal);
+      document.getElementById('ord-freshShareBar').style.width = Math.min(100, Math.max(0, freshPct)) + '%';
+
+      document.getElementById('ord-mtSharePct').textContent = mtPct.toFixed(2) + '%';
+      document.getElementById('ord-mtShareSub').textContent = 'MT Total: ' + inb_fmtInt(mtVal);
+      document.getElementById('ord-mtShareBar').style.width = Math.min(100, Math.max(0, mtPct)) + '%';
+
+      document.getElementById('ord-combinedTotal').textContent = inb_fmtInt(totalVal);
+      document.getElementById('ord-combinedSub').textContent =
+        `Fresh ${freshPct.toFixed(2)}% vs MT ${mtPct.toFixed(2)}%`;
+
+      inb_renderAsnSection(freshFiltered, {
+        countId: 'ord-freshAsnCount', statusId: 'ord-freshStatuses',
+        bodyId: 'ord-freshAsnBody', footId: 'ord-freshAsnFoot', emptyLabel: 'No Fresh ASN SKU (RAW) records found.'
+      });
+      inb_renderAsnSection(mtFiltered, {
+        countId: 'ord-mtAsnCount', statusId: 'ord-mtStatuses',
+        bodyId: 'ord-mtAsnBody', footId: 'ord-mtAsnFoot', emptyLabel: 'No MT ASN SKU (RAW) records found.'
+      });
+      inb_renderProdSection(mtiProdFiltered, 'ord-mtiProdBody', 'ord-mtiProdFoot', 'No MTI Productivity (RAW) data found.');
+      inb_renderPutawaySectionTo(putawayFiltered, 'ord-putawayBody', 'ord-putawayFoot');
+
+      ord_renderRawTable('ord-rawFreshWrap', 'ord-rawFreshSub', rawFresh, 'Actual Arrival Time');
+      ord_renderRawTable('ord-rawMtWrap', 'ord-rawMtSub', rawMt, 'Actual Arrival Time');
+      ord_renderRawTable('ord-rawMtiProdWrap', 'ord-rawMtiProdSub', rawMtiProd, 'Received Time');
+      ord_renderRawTable('ord-rawPutawayWrap', 'ord-rawPutawaySub', rawPutaway, 'Putaway Time');
+    }
+
+    function inb_renderPutawaySectionTo(putaway, bodyId, footId) {
+      const records = (putaway && putaway.records) || [];
+      const totalTrue = (putaway && putaway.totalTrue) || 0;
+      const totalFalse = (putaway && putaway.totalFalse) || 0;
+      const tbody = document.getElementById(bodyId);
+      const tfoot = document.getElementById(footId);
+      if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">No putaway accuracy records found.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = records.map(r =>
+        `<tr><td>${inb_esc(r.operator)}</td><td class="num"><span class="badge-true">${inb_fmtInt(r.trueCount)}</span></td><td class="num"><span class="badge-false">${inb_fmtInt(r.falseCount)}</span></td></tr>`
+      ).join('');
+      tfoot.innerHTML = `<tr><td>Total</td><td class="num total-cell-true">${inb_fmtInt(totalTrue)}</td><td class="num total-cell-false">${inb_fmtInt(totalFalse)}</td></tr>`;
+    }
+
+    function ord_renderRawTable(wrapId, subId, rawObj, dateColLabel) {
+      const headers = (rawObj && rawObj.headers) || [];
+      const rows = (rawObj && rawObj.rows) || [];
+      const subEl = document.getElementById(subId);
+      const wrapEl = document.getElementById(wrapId);
+      if (subEl) {
+        subEl.textContent = `Date column: ${dateColLabel} · ${inb_fmtInt(rows.length)} row${rows.length === 1 ? '' : 's'}`;
+      }
+      if (!headers.length || !rows.length) {
+        wrapEl.innerHTML = '<div class="empty-msg">No sheet rows available for the selected filter.</div>';
+        return;
+      }
+      const theadHtml = '<thead><tr>' + headers.map(h => `<th>${inb_esc(h)}</th>`).join('') + '</tr></thead>';
+      const tbodyHtml = '<tbody>' + rows.map(r =>
+        '<tr>' + (r.cells || []).map(c => `<td>${inb_esc(c)}</td>`).join('') + '</tr>'
+      ).join('') + '</tbody>';
+      wrapEl.innerHTML = `<table>${theadHtml}${tbodyHtml}</table>`;
+    }
+  </script>
+</body>
+</html>
